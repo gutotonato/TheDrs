@@ -1,0 +1,1943 @@
+{
+  "weapons": [
+    {
+      "folder": "Dp9",
+      "id": "dp9",
+      "label": "DP9",
+      "category": "Pistola",
+      "stance": 1,
+      "automatic": false,
+      "magazineSize": 15,
+      "reserveSize": 90,
+      "rpm": 400,
+      "damage": 30,
+      "headshotMultiplier": 1.6,
+      "pellets": 1,
+      "hipSpread": 0.9,
+      "aimSpread": 0.25,
+      "range": 55,
+      "reloadClip": "Man_Dp9_Reload",
+      "reloadSeconds": 1.55,
+      "recoilPitch": 1.6,
+      "recoilYaw": 0.45,
+      "recoilAmp": 0.025,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 48,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.0548,
+        0.0138,
+        -0.0389
+      ],
+      "leftHandHipRot": [
+        289.1678,
+        23.216135,
+        81.59503
+      ],
+      "leftHandAimPos": [
+        -0.0548,
+        0.0138,
+        -0.0389
+      ],
+      "leftHandAimRot": [
+        289.1678,
+        23.216135,
+        81.59503
+      ],
+      "animBonePaths": [
+        "Root/Shutter"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Weapon/Dp9_Body_LOD0",
+          "materials": [
+            {
+              "baseMap": "Dp9_type01_paint01_BaseMap",
+              "normalMap": "Dp9_type01_paint01_Normal",
+              "msaMap": "Dp9_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Weapon/Dp9_Trigger_LOD0",
+          "materials": [
+            {
+              "baseMap": "Dp9_type01_paint01_BaseMap",
+              "normalMap": "Dp9_type01_paint01_Normal",
+              "msaMap": "Dp9_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/Dp9_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "Dp9_type01_paint01_BaseMap",
+              "normalMap": "Dp9_type01_paint01_Normal",
+              "msaMap": "Dp9_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/Dp9_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "Dp9_type01_paint01_BaseMap",
+              "normalMap": "Dp9_type01_paint01_Normal",
+              "msaMap": "Dp9_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/Dp9_Shutter_Sight_LOD0",
+          "materials": [
+            {
+              "baseMap": "Dp9_type01_paint01_BaseMap",
+              "normalMap": "Dp9_type01_paint01_Normal",
+              "msaMap": "Dp9_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "Vulture50",
+      "id": "vulture50",
+      "label": "Vulture .50",
+      "category": "Pistola",
+      "stance": 1,
+      "automatic": false,
+      "magazineSize": 7,
+      "reserveSize": 42,
+      "rpm": 210,
+      "damage": 54,
+      "headshotMultiplier": 1.8,
+      "pellets": 1,
+      "hipSpread": 1.1,
+      "aimSpread": 0.2,
+      "range": 70,
+      "reloadClip": "Man_Vulture50_Reload",
+      "reloadSeconds": 1.85,
+      "recoilPitch": 3.4,
+      "recoilYaw": 0.85,
+      "recoilAmp": 0.025,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 48,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.0432,
+        -0.001,
+        -0.0431
+      ],
+      "leftHandHipRot": [
+        -71.213,
+        -370.845,
+        474.029
+      ],
+      "leftHandAimPos": [
+        -0.0432,
+        -0.001,
+        -0.0431
+      ],
+      "leftHandAimRot": [
+        -71.213,
+        -370.845,
+        474.029
+      ],
+      "animBonePaths": [
+        "Root/Shutter",
+        "Root/Trigger"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Weapon/Vulture50_Body_LOD0",
+          "materials": [
+            {
+              "baseMap": "Vulture50_type01_paint01_BaseMap",
+              "normalMap": "Vulture50_type01_paint01_Normal",
+              "msaMap": "Vulture50_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/Vulture50_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "Vulture50_type01_paint01_BaseMap",
+              "normalMap": "Vulture50_type01_paint01_Normal",
+              "msaMap": "Vulture50_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Trigger/Vulture50_Trigger_LOD0",
+          "materials": [
+            {
+              "baseMap": "Vulture50_type01_paint01_BaseMap",
+              "normalMap": "Vulture50_type01_paint01_Normal",
+              "msaMap": "Vulture50_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/Vulture50_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "Vulture50_type01_paint01_BaseMap",
+              "normalMap": "Vulture50_type01_paint01_Normal",
+              "msaMap": "Vulture50_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "Lbr44",
+      "id": "lbr44",
+      "label": "LBR .44",
+      "category": "Rev\u00f3lver",
+      "stance": 1,
+      "automatic": false,
+      "magazineSize": 6,
+      "reserveSize": 36,
+      "rpm": 170,
+      "damage": 62,
+      "headshotMultiplier": 1.9,
+      "pellets": 1,
+      "hipSpread": 1.0,
+      "aimSpread": 0.18,
+      "range": 75,
+      "reloadClip": "Magnum_Reload",
+      "reloadSeconds": 2.35,
+      "recoilPitch": 3.8,
+      "recoilYaw": 0.75,
+      "recoilAmp": 0.025,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 47,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.0597,
+        0.0061,
+        -0.0333
+      ],
+      "leftHandHipRot": [
+        292.9278,
+        26.419445,
+        85.74006
+      ],
+      "leftHandAimPos": [
+        -0.0597,
+        0.0061,
+        -0.0333
+      ],
+      "leftHandAimRot": [
+        292.9278,
+        26.419445,
+        85.74006
+      ],
+      "animBonePaths": [
+        "Root/Hammer/Lbr44_HammerHelper",
+        "Root/Magazine/Lbr44_DrumHelper",
+        "Root/Extractor/Lbr44_ExtractorHelper"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Weapon/Lbr44_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lbr44_type01_paint01_BaseMap",
+              "normalMap": "Lbr44_type01_paint01_Normal",
+              "msaMap": "Lbr44_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Hammer/Lbr44_HammerHelper/Lbr44_Hammer_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lbr44_type01_paint01_BaseMap",
+              "normalMap": "Lbr44_type01_paint01_Normal",
+              "msaMap": "Lbr44_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/Lbr44_DrumHelper/Lbr44_Drum_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lbr44_type01_paint01_BaseMap",
+              "normalMap": "Lbr44_type01_paint01_Normal",
+              "msaMap": "Lbr44_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/Lbr44_DrumHelper/Lbr44_Drum_LOD0/Lbr44_Bullets_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lbr44_type01_paint01_BaseMap",
+              "normalMap": "Lbr44_type01_paint01_Normal",
+              "msaMap": "Lbr44_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Extractor/Lbr44_ExtractorHelper/Lbr44_Extractor_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lbr44_type01_paint01_BaseMap",
+              "normalMap": "Lbr44_type01_paint01_Normal",
+              "msaMap": "Lbr44_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "Mc10",
+      "id": "mc10",
+      "label": "MC-10",
+      "category": "Submetralh.",
+      "stance": 1,
+      "automatic": true,
+      "magazineSize": 32,
+      "reserveSize": 160,
+      "rpm": 920,
+      "damage": 18,
+      "headshotMultiplier": 1.45,
+      "pellets": 1,
+      "hipSpread": 2.2,
+      "aimSpread": 0.75,
+      "range": 50,
+      "reloadClip": "Man_Mc10_Reload",
+      "reloadSeconds": 1.9,
+      "recoilPitch": 1.1,
+      "recoilYaw": 0.8,
+      "recoilAmp": 0.025,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 48,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.06742284,
+        0.033,
+        0.09685998
+      ],
+      "leftHandHipRot": [
+        -25.584473,
+        -7.200012,
+        156.2833
+      ],
+      "leftHandAimPos": [
+        -0.0556,
+        0.0337,
+        0.0093
+      ],
+      "leftHandAimRot": [
+        -67.155,
+        48.338,
+        59.214
+      ],
+      "animBonePaths": [
+        "Root/Shutter"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Weapon/Mc10_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "Mc10_type01_paint01_BaseMap",
+              "normalMap": "Mc10_type01_paint01_Normal",
+              "msaMap": "Mc10_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/Mc10_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "Mc10_type01_paint01_BaseMap",
+              "normalMap": "Mc10_type01_paint01_Normal",
+              "msaMap": "Mc10_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/Mc10_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "Mc10_type01_paint01_BaseMap",
+              "normalMap": "Mc10_type01_paint01_Normal",
+              "msaMap": "Mc10_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "Cb45",
+      "id": "cb45",
+      "label": "CB-45",
+      "category": "Submetralh.",
+      "stance": 2,
+      "automatic": true,
+      "magazineSize": 25,
+      "reserveSize": 150,
+      "rpm": 720,
+      "damage": 22,
+      "headshotMultiplier": 1.5,
+      "pellets": 1,
+      "hipSpread": 1.5,
+      "aimSpread": 0.45,
+      "range": 65,
+      "reloadClip": "Man_Cb45_Reload",
+      "reloadSeconds": 1.95,
+      "recoilPitch": 1.2,
+      "recoilYaw": 0.55,
+      "recoilAmp": 0.025,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 46,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.07306485,
+        0.07278894,
+        0.236435
+      ],
+      "leftHandHipRot": [
+        -22.052216,
+        -9.083435,
+        156.85507
+      ],
+      "leftHandAimPos": [
+        -0.0586,
+        0.1071,
+        0.2
+      ],
+      "leftHandAimRot": [
+        -58.610016,
+        10.495012,
+        100.39099
+      ],
+      "animBonePaths": [
+        "Root/Shutter",
+        "Root/ChargingHandle"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Cb45_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "Cb45_type01_paint01_BaseMap",
+              "normalMap": "Cb45_type01_paint01_Normal",
+              "msaMap": "Cb45_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/Cb45_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "Cb45_type01_paint01_BaseMap",
+              "normalMap": "Cb45_type01_paint01_Normal",
+              "msaMap": "Cb45_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/ChargingHandle/Cb45_ChargingHandle_LOD0",
+          "materials": [
+            {
+              "baseMap": "Cb45_type01_paint01_BaseMap",
+              "normalMap": "Cb45_type01_paint01_Normal",
+              "msaMap": "Cb45_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/Cb45_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "Cb45_type01_paint01_BaseMap",
+              "normalMap": "Cb45_type01_paint01_Normal",
+              "msaMap": "Cb45_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "Jp7",
+      "id": "jp7",
+      "label": "JP-7",
+      "category": "Submetralh.",
+      "stance": 2,
+      "automatic": true,
+      "magazineSize": 30,
+      "reserveSize": 150,
+      "rpm": 820,
+      "damage": 21,
+      "headshotMultiplier": 1.5,
+      "pellets": 1,
+      "hipSpread": 1.4,
+      "aimSpread": 0.4,
+      "range": 65,
+      "reloadClip": "Man_Jp7_Reload",
+      "reloadSeconds": 1.95,
+      "recoilPitch": 1.1,
+      "recoilYaw": 0.45,
+      "recoilAmp": 0.025,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 46,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/JP7_Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.067644134,
+        0.061486743,
+        0.12849265
+      ],
+      "leftHandHipRot": [
+        -14.340881,
+        -12.533508,
+        157.45135
+      ],
+      "leftHandAimPos": [
+        -0.06,
+        0.071,
+        0.033
+      ],
+      "leftHandAimRot": [
+        -65.75,
+        50.101,
+        62.335
+      ],
+      "animBonePaths": [
+        "Root/JP7_Shutter",
+        "Root/JP7_ChargingHandle"
+      ],
+      "renderers": [
+        {
+          "path": "Root/JP7_Magazine/JP7_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "Jp7_type01_paint01_BaseMap",
+              "normalMap": "Jp7_type01_paint01_Normal",
+              "msaMap": "Jp7_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/JP7_IronSight_LOD0",
+          "materials": [
+            {
+              "baseMap": "Jp7_type01_paint01_BaseMap",
+              "normalMap": "Jp7_type01_paint01_Normal",
+              "msaMap": "Jp7_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/JP7_Muzzle/JP7_Muzzle_LOD0",
+          "materials": [
+            {
+              "baseMap": "Jp7_type01_paint01_BaseMap",
+              "normalMap": "Jp7_type01_paint01_Normal",
+              "msaMap": "Jp7_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/JP7_Shutter/JP7_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "Jp7_type01_paint01_BaseMap",
+              "normalMap": "Jp7_type01_paint01_Normal",
+              "msaMap": "Jp7_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/JP7_ChargingHandle/JP7_ChargingHandle_LOD0",
+          "materials": [
+            {
+              "baseMap": "Jp7_type01_paint01_BaseMap",
+              "normalMap": "Jp7_type01_paint01_Normal",
+              "msaMap": "Jp7_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/JP7_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "Jp7_type01_paint01_BaseMap",
+              "normalMap": "Jp7_type01_paint01_Normal",
+              "msaMap": "Jp7_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "ApScalar",
+      "id": "apscalar",
+      "label": "AP Scalar",
+      "category": "Submetralh.",
+      "stance": 2,
+      "automatic": true,
+      "magazineSize": 28,
+      "reserveSize": 140,
+      "rpm": 950,
+      "damage": 20,
+      "headshotMultiplier": 1.5,
+      "pellets": 1,
+      "hipSpread": 1.35,
+      "aimSpread": 0.38,
+      "range": 65,
+      "reloadClip": "Man_ApScalar_Reload",
+      "reloadSeconds": 1.9,
+      "recoilPitch": 0.95,
+      "recoilYaw": 0.4,
+      "recoilAmp": 0.025,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 46,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.0598,
+        0.0451,
+        0.1592
+      ],
+      "leftHandHipRot": [
+        -113.895,
+        -149.329,
+        259.088
+      ],
+      "leftHandAimPos": [
+        -0.0598,
+        0.0451,
+        0.1592
+      ],
+      "leftHandAimRot": [
+        -113.895,
+        -149.329,
+        259.088
+      ],
+      "animBonePaths": [
+        "Root/Shutter"
+      ],
+      "renderers": [
+        {
+          "path": "Root/ApScalar_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "ApScalar_type01_paint01_BaseMap",
+              "normalMap": "ApScalar_type01_paint01_Normal",
+              "msaMap": "ApScalar_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/ApScalar_IronSight1_LOD0",
+          "materials": [
+            {
+              "baseMap": "ApScalar_type01_paint01_BaseMap",
+              "normalMap": "ApScalar_type01_paint01_Normal",
+              "msaMap": "ApScalar_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/ApScalar_IronSight2_LOD0",
+          "materials": [
+            {
+              "baseMap": "ApScalar_type01_paint01_BaseMap",
+              "normalMap": "ApScalar_type01_paint01_Normal",
+              "msaMap": "ApScalar_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/ApScalar_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "ApScalar_type01_paint01_BaseMap",
+              "normalMap": "ApScalar_type01_paint01_Normal",
+              "msaMap": "ApScalar_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/ApScalar_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "ApScalar_type01_paint01_BaseMap",
+              "normalMap": "ApScalar_type01_paint01_Normal",
+              "msaMap": "ApScalar_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "Pdw90",
+      "id": "pdw90",
+      "label": "PDW-90",
+      "category": "Submetralh.",
+      "stance": 2,
+      "automatic": true,
+      "magazineSize": 50,
+      "reserveSize": 200,
+      "rpm": 860,
+      "damage": 19,
+      "headshotMultiplier": 1.5,
+      "pellets": 1,
+      "hipSpread": 1.45,
+      "aimSpread": 0.42,
+      "range": 70,
+      "reloadClip": "P90_Reload",
+      "reloadSeconds": 2.45,
+      "recoilPitch": 1.0,
+      "recoilYaw": 0.45,
+      "recoilAmp": 0.02,
+      "recoilForce": 0.25,
+      "recoilGive": 2.5,
+      "fovAim": 46,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Pdw90_Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.0589,
+        -0.0153,
+        0.0688
+      ],
+      "leftHandHipRot": [
+        -75.695,
+        396.208,
+        -270.86
+      ],
+      "leftHandAimPos": [
+        -0.0589,
+        -0.0153,
+        0.0688
+      ],
+      "leftHandAimRot": [
+        -75.695,
+        396.208,
+        -270.86
+      ],
+      "animBonePaths": [
+        "Root/Pdw90_Shutter"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Weapon/Pdw90_LOD0",
+          "materials": [
+            {
+              "baseMap": "Pdw90_type01_paint01_BaseMap",
+              "normalMap": "Pdw90_type01_paint01_Normal",
+              "msaMap": "Pdw90_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Pdw90_Shutter/Pdw90_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "Pdw90_type01_paint01_BaseMap",
+              "normalMap": "Pdw90_type01_paint01_Normal",
+              "msaMap": "Pdw90_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Pdw90_Magazine/Pdw90_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "Pdw90_type01_paint01_BaseMap",
+              "normalMap": "Pdw90_type01_paint01_Normal",
+              "msaMap": "Pdw90_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/IronSights_01/IronSights_01_TPV/IronSights_01_Front",
+          "materials": [
+            {
+              "baseMap": "IronSights_01_BaseMap",
+              "normalMap": "IronSights_01_Normal",
+              "msaMap": "IronSights_01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/IronSights_01/IronSights_01_TPV/IronSights_01_Back",
+          "materials": [
+            {
+              "baseMap": "IronSights_01_BaseMap",
+              "normalMap": "IronSights_01_Normal",
+              "msaMap": "IronSights_01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "Rc556",
+      "id": "rc556",
+      "label": "RC-556",
+      "category": "Fuzil",
+      "stance": 2,
+      "automatic": true,
+      "magazineSize": 30,
+      "reserveSize": 150,
+      "rpm": 650,
+      "damage": 26,
+      "headshotMultiplier": 1.6,
+      "pellets": 1,
+      "hipSpread": 1.3,
+      "aimSpread": 0.28,
+      "range": 95,
+      "reloadClip": "Man_Rc556_Reload",
+      "reloadSeconds": 2.18,
+      "recoilPitch": 1.45,
+      "recoilYaw": 0.45,
+      "recoilAmp": 0.025,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 44,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.07774588,
+        0.06505953,
+        0.30346212
+      ],
+      "leftHandHipRot": [
+        -24.185394,
+        -5.3190613,
+        169.79819
+      ],
+      "leftHandAimPos": [
+        -0.0565,
+        0.0991,
+        0.2398
+      ],
+      "leftHandAimRot": [
+        -56.079,
+        -6.65,
+        119.822
+      ],
+      "animBonePaths": [
+        "Root/Shutter",
+        "Root/Weapon/ChargingHandle"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Weapon/ChargingHandle/Rc556_ChargingHandle_LOD0",
+          "materials": [
+            {
+              "baseMap": "Rc556_type01_paint01_BaseMap",
+              "normalMap": "Rc556_type01_paint01_Normal",
+              "msaMap": "Rc556_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Weapon/Rc556_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "Rc556_type01_paint01_BaseMap",
+              "normalMap": "Rc556_type01_paint01_Normal",
+              "msaMap": "Rc556_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/Rc556_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "Rc556_type01_paint01_BaseMap",
+              "normalMap": "Rc556_type01_paint01_Normal",
+              "msaMap": "Rc556_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/IronSights_01/IronSights_01_TPV/IronSights_01_Front",
+          "materials": [
+            {
+              "baseMap": "IronSights_01_BaseMap",
+              "normalMap": "IronSights_01_Normal",
+              "msaMap": "IronSights_01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/IronSights_01/IronSights_01_TPV/IronSights_01_Back",
+          "materials": [
+            {
+              "baseMap": "IronSights_01_BaseMap",
+              "normalMap": "IronSights_01_Normal",
+              "msaMap": "IronSights_01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/Rc556_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "Rc556_type01_paint01_BaseMap",
+              "normalMap": "Rc556_type01_paint01_Normal",
+              "msaMap": "Rc556_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "Kl545",
+      "id": "kl545",
+      "label": "KL-545",
+      "category": "Fuzil",
+      "stance": 2,
+      "automatic": true,
+      "magazineSize": 30,
+      "reserveSize": 150,
+      "rpm": 600,
+      "damage": 29,
+      "headshotMultiplier": 1.6,
+      "pellets": 1,
+      "hipSpread": 1.45,
+      "aimSpread": 0.32,
+      "range": 95,
+      "reloadClip": "Man_Kl545_Reload",
+      "reloadSeconds": 2.25,
+      "recoilPitch": 1.75,
+      "recoilYaw": 0.6,
+      "recoilAmp": 0.025,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 44,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.06962099,
+        0.07265146,
+        0.30454972
+      ],
+      "leftHandHipRot": [
+        -22.052216,
+        -9.083435,
+        156.85507
+      ],
+      "leftHandAimPos": [
+        -0.054,
+        0.088,
+        0.265
+      ],
+      "leftHandAimRot": [
+        -66.781006,
+        6.685003,
+        103.785995
+      ],
+      "animBonePaths": [
+        "Root/Shutter"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Weapon/Kl545_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "Kl545_type01_paint01_BaseMap",
+              "normalMap": "Kl545_type01_paint01_Normal",
+              "msaMap": "Kl545_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/Kl545_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "Kl545_type01_paint01_BaseMap",
+              "normalMap": "Kl545_type01_paint01_Normal",
+              "msaMap": "Kl545_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/Kl545_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "Kl545_type01_paint01_BaseMap",
+              "normalMap": "Kl545_type01_paint01_Normal",
+              "msaMap": "Kl545_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "StarH",
+      "id": "starh",
+      "label": "STAR-H",
+      "category": "Fuzil",
+      "stance": 2,
+      "automatic": true,
+      "magazineSize": 20,
+      "reserveSize": 120,
+      "rpm": 520,
+      "damage": 35,
+      "headshotMultiplier": 1.65,
+      "pellets": 1,
+      "hipSpread": 1.35,
+      "aimSpread": 0.24,
+      "range": 110,
+      "reloadClip": "Man_StarH_Reload",
+      "reloadSeconds": 2.25,
+      "recoilPitch": 2.1,
+      "recoilYaw": 0.55,
+      "recoilAmp": 0.05,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 43,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.06962099,
+        0.07265146,
+        0.30454972
+      ],
+      "leftHandHipRot": [
+        -22.052216,
+        -9.083435,
+        156.85507
+      ],
+      "leftHandAimPos": [
+        -0.061226614,
+        0.08784631,
+        0.24954806
+      ],
+      "leftHandAimRot": [
+        -66.78104,
+        6.685005,
+        103.786
+      ],
+      "animBonePaths": [
+        "Root/Shutter"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Weapon/StarH_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "StarH_type01_paint01_BaseMap",
+              "normalMap": "StarH_type01_paint01_Normal",
+              "msaMap": "StarH_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Weapon/StarH_IronSights_LOD0",
+          "materials": [
+            {
+              "baseMap": "StarH_type01_paint01_BaseMap",
+              "normalMap": "StarH_type01_paint01_Normal",
+              "msaMap": "StarH_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/StarH_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "StarH_type01_paint01_BaseMap",
+              "normalMap": "StarH_type01_paint01_Normal",
+              "msaMap": "StarH_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/StarH_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "StarH_type01_paint01_BaseMap",
+              "normalMap": "StarH_type01_paint01_Normal",
+              "msaMap": "StarH_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "Drm14",
+      "id": "drm14",
+      "label": "DRM-14",
+      "category": "DMR",
+      "stance": 2,
+      "automatic": false,
+      "magazineSize": 15,
+      "reserveSize": 90,
+      "rpm": 300,
+      "damage": 46,
+      "headshotMultiplier": 1.8,
+      "pellets": 1,
+      "hipSpread": 1.1,
+      "aimSpread": 0.14,
+      "range": 130,
+      "reloadClip": "Man_Drm14_Reload",
+      "reloadSeconds": 2.3,
+      "recoilPitch": 2.5,
+      "recoilYaw": 0.5,
+      "recoilAmp": 0.025,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 38,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.0777,
+        0.0672,
+        0.3497
+      ],
+      "leftHandHipRot": [
+        -19.331665,
+        -12.440186,
+        161.32097
+      ],
+      "leftHandAimPos": [
+        -0.055781737,
+        0.10119119,
+        0.3
+      ],
+      "leftHandAimRot": [
+        -60.012024,
+        6.1980104,
+        100.33299
+      ],
+      "animBonePaths": [
+        "Root/Shutter"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Drm14_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "Drm14_type01_paint01_BaseMap",
+              "normalMap": "Drm14_type01_paint01_Normal",
+              "msaMap": "Drm14_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/Drm14_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "Drm14_type01_paint01_BaseMap",
+              "normalMap": "Drm14_type01_paint01_Normal",
+              "msaMap": "Drm14_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/Drm14_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "Drm14_type01_paint01_BaseMap",
+              "normalMap": "Drm14_type01_paint01_Normal",
+              "msaMap": "Drm14_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "Harris500",
+      "id": "harris500",
+      "label": "Harris 500",
+      "category": "Escopeta",
+      "stance": 2,
+      "automatic": false,
+      "magazineSize": 6,
+      "reserveSize": 36,
+      "rpm": 85,
+      "damage": 16,
+      "headshotMultiplier": 1.4,
+      "pellets": 8,
+      "hipSpread": 4.8,
+      "aimSpread": 3.1,
+      "range": 32,
+      "reloadClip": "Man_Harris500_Reload",
+      "reloadSeconds": 2.4,
+      "recoilPitch": 4.2,
+      "recoilYaw": 0.9,
+      "recoilAmp": 0.125,
+      "recoilForce": 0.25,
+      "recoilGive": 1.0,
+      "fovAim": 48,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/Forestock/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.084101744,
+        -0.0008558333,
+        0.3598591
+      ],
+      "leftHandHipRot": [
+        -44.55612,
+        4.4500513,
+        149.24397
+      ],
+      "leftHandAimPos": [
+        -0.0498,
+        -0.0287,
+        0.245
+      ],
+      "leftHandAimRot": [
+        -50.265015,
+        -52.157013,
+        -175.361
+      ],
+      "animBonePaths": [
+        "Root/Forestock",
+        "Root/Shutter"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Weapon/Harris500_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "Harris500_type01_paint01_BaseMap",
+              "normalMap": "Harris500_type01_paint01_Normal",
+              "msaMap": "Harris500_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Forestock/Harris500_Forestock_LOD0",
+          "materials": [
+            {
+              "baseMap": "Harris500_type01_paint01_BaseMap",
+              "normalMap": "Harris500_type01_paint01_Normal",
+              "msaMap": "Harris500_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/Harris500_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "Harris500_type01_paint01_BaseMap",
+              "normalMap": "Harris500_type01_paint01_Normal",
+              "msaMap": "Harris500_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "Ordr12",
+      "id": "ordr12",
+      "label": "ORDR-12",
+      "category": "Escopeta",
+      "stance": 2,
+      "automatic": false,
+      "magazineSize": 8,
+      "reserveSize": 40,
+      "rpm": 150,
+      "damage": 15,
+      "headshotMultiplier": 1.4,
+      "pellets": 7,
+      "hipSpread": 4.6,
+      "aimSpread": 3.0,
+      "range": 34,
+      "reloadClip": "Man_SPAS_Reload",
+      "reloadSeconds": 2.5,
+      "recoilPitch": 3.8,
+      "recoilYaw": 0.85,
+      "recoilAmp": 0.09,
+      "recoilForce": 0.35,
+      "recoilGive": 1.5,
+      "fovAim": 48,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/Forestock/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.08675644,
+        0.053766787,
+        0.39107135
+      ],
+      "leftHandHipRot": [
+        -35.617493,
+        7.8877115,
+        157.37619
+      ],
+      "leftHandAimPos": [
+        -0.068,
+        0.0366,
+        0.3399
+      ],
+      "leftHandAimRot": [
+        -28.98,
+        -17.773,
+        171.796
+      ],
+      "animBonePaths": [
+        "Root/Shutter",
+        "Root/Forestock"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Weapon/Ordr12_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "Ordr12_type01_paint01_BaseMap",
+              "normalMap": "Ordr12_type01_paint01_Normal",
+              "msaMap": "Ordr12_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Weapon/Ordr12_SideRail_LOD0",
+          "materials": [
+            {
+              "baseMap": "Ordr12_type01_paint01_BaseMap",
+              "normalMap": "Ordr12_type01_paint01_Normal",
+              "msaMap": "Ordr12_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Weapon/Ordr12_BottomRail_LOD0",
+          "materials": [
+            {
+              "baseMap": "Ordr12_type01_paint01_BaseMap",
+              "normalMap": "Ordr12_type01_paint01_Normal",
+              "msaMap": "Ordr12_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/Ordr12_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "Ordr12_type01_paint01_BaseMap",
+              "normalMap": "Ordr12_type01_paint01_Normal",
+              "msaMap": "Ordr12_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Forestock/Ordr12_Forestock_LOD0",
+          "materials": [
+            {
+              "baseMap": "Ordr12_type01_paint01_BaseMap",
+              "normalMap": "Ordr12_type01_paint01_Normal",
+              "msaMap": "Ordr12_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "Tag12K",
+      "id": "tag12k",
+      "label": "TAG-12K",
+      "category": "Escopeta",
+      "stance": 2,
+      "automatic": true,
+      "magazineSize": 8,
+      "reserveSize": 48,
+      "rpm": 240,
+      "damage": 14,
+      "headshotMultiplier": 1.4,
+      "pellets": 6,
+      "hipSpread": 4.4,
+      "aimSpread": 2.9,
+      "range": 34,
+      "reloadClip": "Man_Tag12K_Reload",
+      "reloadSeconds": 2.35,
+      "recoilPitch": 3.2,
+      "recoilYaw": 0.8,
+      "recoilAmp": 0.025,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 48,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.0753315,
+        0.07263477,
+        0.30461177
+      ],
+      "leftHandHipRot": [
+        -22.052216,
+        -9.083435,
+        156.85507
+      ],
+      "leftHandAimPos": [
+        -0.0674,
+        0.0805,
+        0.2845
+      ],
+      "leftHandAimRot": [
+        -68.406,
+        1.116,
+        117.41
+      ],
+      "animBonePaths": [
+        "Root/Shutter"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Tag12K_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "Tag12K_type01_paint01_BaseMap",
+              "normalMap": "Tag12K_type01_paint01_Normal",
+              "msaMap": "Tag12K_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Tag12K_Muzzle_LOD0",
+          "materials": [
+            {
+              "baseMap": "Tag12K_type01_paint01_BaseMap",
+              "normalMap": "Tag12K_type01_paint01_Normal",
+              "msaMap": "Tag12K_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/Tag12K_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "Tag12K_type01_paint01_BaseMap",
+              "normalMap": "Tag12K_type01_paint01_Normal",
+              "msaMap": "Tag12K_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/Tag12K_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "Tag12K_type01_paint01_BaseMap",
+              "normalMap": "Tag12K_type01_paint01_Normal",
+              "msaMap": "Tag12K_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/IronSights_01/IronSights_01_TPV/IronSights_01_Front",
+          "materials": [
+            {
+              "baseMap": "IronSights_01_BaseMap",
+              "normalMap": "IronSights_01_Normal",
+              "msaMap": "IronSights_01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/IronSights_01/IronSights_01_TPV/IronSights_01_Back",
+          "materials": [
+            {
+              "baseMap": "IronSights_01_BaseMap",
+              "normalMap": "IronSights_01_Normal",
+              "msaMap": "IronSights_01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "Lmg",
+      "id": "lmg",
+      "label": "LMG-249",
+      "category": "Metralh.",
+      "stance": 2,
+      "automatic": true,
+      "magazineSize": 80,
+      "reserveSize": 240,
+      "rpm": 700,
+      "damage": 25,
+      "headshotMultiplier": 1.55,
+      "pellets": 1,
+      "hipSpread": 1.8,
+      "aimSpread": 0.45,
+      "range": 105,
+      "reloadClip": "Man_Lmg_Reload",
+      "reloadSeconds": 3.2,
+      "recoilPitch": 1.5,
+      "recoilYaw": 0.65,
+      "recoilAmp": 0.025,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 42,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.0941,
+        -0.0013,
+        0.246
+      ],
+      "leftHandHipRot": [
+        -24.644,
+        -239.019,
+        360.886
+      ],
+      "leftHandAimPos": [
+        -0.0941,
+        -0.0013,
+        0.246
+      ],
+      "leftHandAimRot": [
+        -24.644,
+        -239.019,
+        360.886
+      ],
+      "animBonePaths": [
+        "Root/CoverFrame",
+        "Root/Magazine/LMG_Magazine/BulletBelt",
+        "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0",
+        "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1",
+        "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2",
+        "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3",
+        "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3/LMG_Bullet_4",
+        "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3/LMG_Bullet_4/LMG_Bullet_5",
+        "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3/LMG_Bullet_4/LMG_Bullet_5/LMG_Bullet_6",
+        "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3/LMG_Bullet_4/LMG_Bullet_5/LMG_Bullet_6/LMG_Bullet_7",
+        "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3/LMG_Bullet_4/LMG_Bullet_5/LMG_Bullet_6/LMG_Bullet_7/LMG_Bullet_8",
+        "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3/LMG_Bullet_4/LMG_Bullet_5/LMG_Bullet_6/LMG_Bullet_7/LMG_Bullet_8/LMG_Bullet_9",
+        "Root/Shutter"
+      ],
+      "renderers": [
+        {
+          "path": "Root/Buttstock/LMG_Buttstock_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Weapon/LMG_ChargingHandle_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Weapon/LMG_Foregrip_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Weapon/LMG_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/BarrelGrip/LMG_BarrelGrip_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/LMG_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/CoverFrame/LMG_ChargeCover_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/CoverFrame/Eotech/Eotech_TPV/Eotech_Glass_B_LOD0",
+          "materials": [
+            {
+              "baseMap": "Eotech_01_BaseMap",
+              "normalMap": "Eotech_02_Normal",
+              "msaMap": "Eotech_01_MSA",
+              "glass": true
+            }
+          ]
+        },
+        {
+          "path": "Root/CoverFrame/Eotech/Eotech_TPV/Eotech_LOD0",
+          "materials": [
+            {
+              "baseMap": "Eotech_BaseMap",
+              "normalMap": "Eotech_Normal",
+              "msaMap": "Eotech_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/CoverFrame/LMG_CoverFrame_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/LMG_Magazine/LMG_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3/LMG_Bullet_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3/LMG_Bullet_4/LMG_Bullet_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3/LMG_Bullet_4/LMG_Bullet_5/LMG_Bullet_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3/LMG_Bullet_4/LMG_Bullet_5/LMG_Bullet_6/LMG_Bullet_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3/LMG_Bullet_4/LMG_Bullet_5/LMG_Bullet_6/LMG_Bullet_7/LMG_Bullet_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3/LMG_Bullet_4/LMG_Bullet_5/LMG_Bullet_6/LMG_Bullet_7/LMG_Bullet_8/LMG_Bullet_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/LMG_Magazine/BulletBelt/LMG_Bullet_0/LMG_Bullet_1/LMG_Bullet_2/LMG_Bullet_3/LMG_Bullet_4/LMG_Bullet_5/LMG_Bullet_6/LMG_Bullet_7/LMG_Bullet_8/LMG_Bullet_9/LMG_Bullet_LOD0",
+          "materials": [
+            {
+              "baseMap": "Lmg_BaseMap",
+              "normalMap": "Lmg_Normal",
+              "msaMap": "Lmg_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "folder": "SrReaper",
+      "id": "srreaper",
+      "label": "SR Reaper",
+      "category": "Sniper",
+      "stance": 2,
+      "automatic": false,
+      "magazineSize": 5,
+      "reserveSize": 30,
+      "rpm": 65,
+      "damage": 82,
+      "headshotMultiplier": 2.0,
+      "pellets": 1,
+      "hipSpread": 1.2,
+      "aimSpread": 0.05,
+      "range": 180,
+      "reloadClip": "SrReaper_Reload",
+      "reloadSeconds": 2.65,
+      "recoilPitch": 4.6,
+      "recoilYaw": 0.6,
+      "recoilAmp": 0.025,
+      "recoilForce": 0.25,
+      "recoilGive": 2.0,
+      "fovAim": 26,
+      "muzzlePath": "Root/Muzzle",
+      "extractorPath": "Root/Extractor",
+      "magazinePath": "Root/Magazine",
+      "leftHandPath": "Root/LeftHandTarget",
+      "leftHandHipPos": [
+        -0.07172433,
+        0.06740387,
+        0.21033086
+      ],
+      "leftHandHipRot": [
+        -32.658813,
+        -7.038025,
+        153.9025
+      ],
+      "leftHandAimPos": [
+        -0.0602,
+        0.0669,
+        0.1601
+      ],
+      "leftHandAimRot": [
+        298.87454,
+        334.79532,
+        146.01689
+      ],
+      "animBonePaths": [
+        "Root/Shutter"
+      ],
+      "renderers": [
+        {
+          "path": "Root/SrReaper_Base_LOD0",
+          "materials": [
+            {
+              "baseMap": "SrReaper_type01_paint01_BaseMap",
+              "normalMap": "SrReaper_type01_paint01_Normal",
+              "msaMap": "SrReaper_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Magazine/SrReaper_Magazine_LOD0",
+          "materials": [
+            {
+              "baseMap": "SrReaper_type01_paint01_BaseMap",
+              "normalMap": "SrReaper_type01_paint01_Normal",
+              "msaMap": "SrReaper_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        },
+        {
+          "path": "Root/Shutter/SrReaper_Shutter_LOD0",
+          "materials": [
+            {
+              "baseMap": "SrReaper_type01_paint01_BaseMap",
+              "normalMap": "SrReaper_type01_paint01_Normal",
+              "msaMap": "SrReaper_type01_paint01_MSA",
+              "glass": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
