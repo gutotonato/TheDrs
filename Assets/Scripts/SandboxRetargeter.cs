@@ -84,6 +84,11 @@ internal sealed class SandboxRetargeter
     private Transform spine2;
     private Transform neck;
     private Transform head;
+    private Quaternion visualRotation;
+    private Transform rightArm, rightForeArm;
+    private Transform rightShoulder, leftShoulder;
+    private Quaternion rollRotation = Quaternion.identity;
+    private Transform leftThigh, rightThigh, leftShin, rightShin;
     private Transform rightHand;
     private Transform leftArm;
     private Transform leftForeArm;
@@ -134,6 +139,7 @@ internal sealed class SandboxRetargeter
 
     public void SetModel(Transform visual, SkinnedMeshRenderer renderer)
     {
+        ResetActions();
         visualRoot = visual;
         Dictionary<string, Bind> initial = ReadBind(root, visual);
         Vector3 toes = (initial["LeftToeBase"].Position - initial["LeftFoot"].Position)
@@ -149,9 +155,18 @@ internal sealed class SandboxRetargeter
         float floor = root.InverseTransformPoint(surface.min).y;
         visual.localPosition = new Vector3(-pelvis.x, -floor * scale, -pelvis.z);
         visualRest = visual.localPosition;
+        visualRotation = visual.localRotation;
 
         Dictionary<string, Bind> target = ReadBind(root, visual);
         hips = target["Hips"].Bone;
+        rightShoulder = target["RightShoulder"].Bone;
+        leftShoulder = target["LeftShoulder"].Bone;
+        rightArm = target["RightArm"].Bone;
+        rightForeArm = target["RightForeArm"].Bone;
+        leftThigh = target["LeftUpLeg"].Bone;
+        rightThigh = target["RightUpLeg"].Bone;
+        leftShin = target["LeftLeg"].Bone;
+        rightShin = target["RightLeg"].Bone;
         hipRest = target["Hips"].Position;
         hipsRestInv = Quaternion.Inverse(target["Hips"].Rotation);
         hipScale = Mathf.Clamp(hipRest.y / source["M_spine_1_jnt"].Position.y, 0.6f, 1.4f);
@@ -199,6 +214,8 @@ internal sealed class SandboxRetargeter
     public void Apply(float frame, float aimPitchDeg = 0f, float spineAimWeight = 0f, bool grounded = true)
     {
         if (visualRoot == null) return;
+        rollRotation = Quaternion.identity;
+        visualRoot.localRotation = visualRotation;
         visualRoot.localPosition = visualRest;
         // Spine1 has no donor joint of its own. Aim must start from its bind rotation each frame.
         if (spine1 != null) spine1.localRotation = spine1Rest;
@@ -310,65 +327,209 @@ internal sealed class SandboxRetargeter
         return false;
     }
 
-    /// <summary>
-    /// Analytical 2-bone Limb IK locking LeftArm -> LeftForeArm -> LeftHand onto the weapon's LeftHandTarget.
-    /// </summary>
-    public void SolveLeftHandIK(Vector3 targetPosition, float weight)
+    private float drink, brace, reflux, charge, gestureTime, previousE, previousF;
+    private float rollTime, lastDodge, rollYaw;
+    private int gesture;
+    private bool initialized;
+    public bool Rolling => rollTime > 0f;
+
+    public void ResetActions()
     {
-        if (weight <= 0.001f || leftArm == null || leftForeArm == null || leftHand == null) return;
-        weight = Mathf.Clamp01(weight);
+        initialized = false;
+        drink = brace = reflux = charge = gestureTime = rollTime = lastDodge = 0f;
+    }
 
-        Quaternion originalArm = leftArm.localRotation;
-        Quaternion originalForearm = leftForeArm.localRotation;
+    // The server owns ability timing. Interpolate the pose between snapshots.
+    public float ApplyActions(SandboxCombatant state, float dt, bool busy)
+    {
+        if (state == null || state.hp <= 0) { ResetActions(); return 0f; }
+        if (state.dodge > lastDodge + .05f)
+        {
+            rollTime = .4f * state.dodge;
+            rollYaw = state.dodgeYaw;
+        }
+        else rollTime = Mathf.Max(0f, rollTime - dt);
+        lastDodge = state.dodge;
+        if (Rolling)
+        {
+            Roll(1f - rollTime / .4f, rollYaw);
+            return 1f;
+        }
 
-        Vector3 a = leftArm.position;
-        Vector3 b = leftForeArm.position;
-        Vector3 c = leftHand.position;
+        if (initialized && state.character == 0 && state.cooldownE > previousE + 1f)
+        {
+            gesture = 1; // Camera to eye
+            gestureTime = .55f;
+        }
+        if (initialized && state.character != 1 && state.cooldownF > previousF + 1f)
+        {
+            gesture = state.character == 0 ? 2 : 3; // Neosoro or can throw
+            gestureTime = .55f;
+        }
+        initialized = true;
+        previousE = state.cooldownE;
+        previousF = state.cooldownF;
+        gestureTime = busy ? 0f : Mathf.Max(0f, gestureTime - dt);
+        float phase = 1f - gestureTime / .55f;
+        float pulse = Mathf.SmoothStep(0, 1, phase/.28f) * Mathf.SmoothStep(0, 1, (1f-phase)/.45f);
+        drink = Mathf.MoveTowards(drink, state.drink && !busy ? 1f : 0f, dt*4f);
+        brace = Mathf.MoveTowards(brace, state.rapid ? 1f : 0f, dt*6f);
+        reflux = Mathf.MoveTowards(reflux, state.reflux ? 1f : 0f, dt*4f);
+        charge = Mathf.MoveTowards(charge, state.goat ? 1f : 0f, dt*4f);
+        float sip = Mathf.SmoothStep(0, 1, drink);
+        float throwBlend = gesture == 3 ? pulse : 0f;
+        float swing = Mathf.SmoothStep(0, 1, (phase-.18f)/.32f);
+        RotateAroundAxis(spine, root.right, 5f*brace + 12f*charge + 16f*reflux - 5f*sip);
+        RotateAroundAxis(spine2, root.up, throwBlend * Mathf.Lerp(-18f, 22f, swing));
+        RotateAroundAxis(neck, root.right, -15f*sip - 8f*reflux - 4f*brace + 6f*charge);
+        float hand = Mathf.Max(sip, pulse);
+        if (hand > .001f)
+        {
+            Vector3 offset = new Vector3(-.09f, -.035f, .17f);
+            if (pulse > sip && gesture == 1) offset = new Vector3(-.115f, .045f, .18f);
+            Vector3 target = head.position + root.rotation * offset;
+            if (throwBlend > sip)
+                target = leftArm.position + root.rotation * Vector3.Lerp(
+                    new Vector3(-.17f,.22f,-.13f), new Vector3(.12f,.08f,.49f), swing);
+            SolveLeftHandIK(target, hand);
+        }
+        return hand;
+    }
 
-        float len1 = Vector3.Distance(a, b);
-        float len2 = Vector3.Distance(b, c);
-        if (len1 < 0.05f || len2 < 0.05f) return;
+    private void Roll(float t, float yaw)
+    {
+        float tuck = Mathf.SmoothStep(0f, 1f, t/.24f) * Mathf.SmoothStep(0f, 1f, (1f-t)/.27f);
+        RotateAroundAxis(spine, root.right, 26f*tuck);
+        RotateAroundAxis(spine1, root.right, 22f*tuck);
+        RotateAroundAxis(neck, root.right, 32f*tuck);
+        void Fold(Transform bone, Transform child, Vector3 direction)
+        {
+            Quaternion delta = Quaternion.FromToRotation(child.position-bone.position, root.rotation*direction);
+            bone.rotation = Quaternion.Slerp(Quaternion.identity, delta, tuck) * bone.rotation;
+        }
+        Fold(leftThigh, leftShin, new Vector3(-.24f,.26f,1f));
+        Fold(rightThigh, rightShin, new Vector3(.24f,-.18f,1f));
+        Fold(leftShin, contacts[0], new Vector3(0,-.65f,-1f));
+        Fold(rightShin, contacts[1], new Vector3(0,-1f,-.76f));
+        SolveLeftHandIK(spine2.position + root.rotation * new Vector3(-.22f,.08f,.16f), tuck);
+        SolveArm(rightArm, rightForeArm, rightHand,
+            spine2.position + root.rotation * new Vector3(.22f,.06f,.2f), tuck, 1f);
 
-        Vector3 toTarget = targetPosition - a;
-        float maxReach = (len1 + len2) * 0.992f;
-        float minReach = Mathf.Abs(len1 - len2) + 0.02f;
-        float reach = toTarget.magnitude;
-        // Release the grip before forcing a short arm across the chest or into full extension.
-        weight *= 1f - Mathf.InverseLerp(maxReach * 0.92f, maxReach + 0.13f, reach);
-        weight *= Mathf.InverseLerp(-0.13f, 0.03f, Vector3.Dot(toTarget, root.forward));
-        if (weight <= 0.001f) return;
-        float dist = Mathf.Clamp(reach, minReach, maxReach);
-        Vector3 dir = toTarget.sqrMagnitude > 1e-6f ? toTarget.normalized : root.forward;
-        Vector3 clampedTarget = a + dir * dist;
+        Vector3 axis = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
+        Quaternion turn = Quaternion.AngleAxis(360f * Mathf.SmoothStep(0, 1, t), axis);
+        rollRotation = turn;
+        Vector3 pivot = hips.position + root.forward * (.19f*tuck);
+        visualRoot.SetPositionAndRotation(pivot + turn * (visualRoot.position-pivot), turn * visualRoot.rotation);
+        float floor = Mathf.Min(head.position.y-.17f, hips.position.y-.14f);
+        floor = Mathf.Min(floor, Mathf.Min(leftShin.position.y, rightShin.position.y)-.09f);
+        floor = Mathf.Min(floor, Mathf.Min(leftArm.position.y, rightArm.position.y)-.1f);
+        foreach (var foot in contacts) floor = Mathf.Min(floor, foot.position.y-.055f);
+        visualRoot.position += root.up * ((root.position.y-floor)*tuck);
+    }
 
-        Vector3 poleDir = Vector3.ProjectOnPlane(b - a, dir);
-        if (poleDir.sqrMagnitude < 0.0025f)
-            poleDir = Vector3.ProjectOnPlane(-root.right - root.up, dir);
-        poleDir.Normalize();
+    // Seat a lowered long gun against the shoulder rather than swinging its
+    // butt outwards around the trigger hand. Keep the animated ADS and pitch.
+    public void LowReady(ref Vector3 socket, ref Quaternion rotation, float length, float aim, float weight)
+    {
+        if (weight <= .001f || Rolling || spine2 == null) return;
+        float lowered = 1f - Mathf.SmoothStep(0f, 1f, aim);
+        if (length < .1f)
+        {
+            // Lead with the muzzle as the pistol rises from the side.
+            float lift = 4f * aim * (1f - aim) * weight;
+            Vector3 ready = spine2.position + root.rotation * new Vector3(.13f, -.095f, .35f);
+            socket = Vector3.Lerp(socket, ready, lift);
+            rotation = Quaternion.Slerp(rotation, root.rotation * Quaternion.Euler(28f, 0f, 2f), lift);
+            return;
+        }
+        float longStock = Mathf.InverseLerp(.34f, .41f, length);
+        float blend = weight * Mathf.Lerp(lowered, 1f - Mathf.SmoothStep(0f, 1f,
+            Mathf.InverseLerp(.5f, 1f, aim)), longStock);
+        Quaternion readyRotation = root.rotation * Quaternion.Euler(24f - 6f * longStock, -24f, -4f);
+        rotation = Quaternion.Slerp(rotation, readyRotation, blend * Mathf.Lerp(.89f, 1f, longStock));
+        // Very long folding stocks rest just outside the shoulder.
+        Vector3 rest = spine2.position + root.rotation * Vector3.Lerp(
+            new Vector3(.155f, .085f, .085f), new Vector3(.31f, .11f, .015f), longStock);
+        socket = Vector3.Lerp(socket, rest + rotation * Vector3.forward * length, blend);
+    }
 
-        float cosAngle = Mathf.Clamp((len1 * len1 + dist * dist - len2 * len2) / (2f * len1 * dist), -1f, 1f);
-        float sinAngle = Mathf.Sqrt(Mathf.Max(0f, 1f - cosAngle * cosAngle));
-        Vector3 desiredElbow = a + (dir * cosAngle + poleDir * sinAngle) * len1;
+    // Slide back on the handguard before straightening the support elbow.
+    public void SupportGrip(Vector3 target, Vector3 socket, Vector3 axis, float weight)
+    {
+        Vector3 offset = target - leftArm.position;
+        float reach = .96f * (Vector3.Distance(leftArm.position, leftForeArm.position)
+            + Vector3.Distance(leftForeArm.position, leftHand.position));
+        float along = Vector3.Dot(offset, axis);
+        float radialSq = Mathf.Max(0f, offset.sqrMagnitude - along * along);
+        float limit = Mathf.Sqrt(Mathf.Max(0f, reach * reach - radialSq));
+        float slide = Mathf.Max(0f, Vector3.Dot(target - socket, axis) - .045f);
+        SolveLeftHandIK(target - axis * Mathf.Clamp(along - limit, 0f, slide), weight);
+    }
 
-        // Solve upper arm
-        Vector3 curUpper = (b - a).normalized;
-        Vector3 dstUpper = (desiredElbow - a).normalized;
-        Quaternion upperDelta = Quaternion.FromToRotation(curUpper, dstUpper);
-        leftArm.rotation = upperDelta * leftArm.rotation;
+    // Keep the rear of the model ahead of the shoulder, even on short rigs.
+    public float StockCorrection(Vector3 socket, Vector3 axis, float length)
+    {
+        if (length < .1f || spine2 == null) return 0f;
+        float forward = Mathf.InverseLerp(.05f, .6f, Vector3.Dot(rollRotation * root.forward, axis));
+        Vector3 rear = socket - axis * length;
+        // A diagonal stock sits beside the rib cage. Measure its depth in the
+        // front plane of the body as the rifle lowers across the chest.
+        Vector3 normal = Vector3.Slerp(axis, rollRotation * root.forward,
+            Mathf.InverseLerp(.995f, .84f, Vector3.Dot(rollRotation * root.forward, axis)));
+        float lateral = Vector3.Dot(rear - rightArm.position, rollRotation * root.right);
+        float outside = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.02f, .095f, lateral));
+        float chest = Mathf.Lerp(.085f, .015f, outside) + Vector3.Dot(spine2.position - rear, normal);
+        float shoulder = Mathf.Lerp(.09f, .025f, outside) + Vector3.Dot(rightArm.position - rear, normal);
+        return forward * Mathf.Max(0f, Mathf.Max(chest, shoulder)) / Mathf.Max(.6f, Vector3.Dot(normal, axis));
+    }
 
-        // Solve forearm
-        Vector3 newB = leftForeArm.position;
-        Vector3 newC = leftHand.position;
-        Vector3 curLower = (newC - newB).normalized;
-        Vector3 dstLower = (clampedTarget - newB).normalized;
-        Quaternion lowerDelta = Quaternion.FromToRotation(curLower, dstLower);
-        leftForeArm.rotation = lowerDelta * leftForeArm.rotation;
+    public void FollowGrip(Vector3 socket, Vector3 moved, Quaternion delta)
+    {
+        Vector3 grip = moved + delta * (rightHand.position - socket);
+        SolveArm(rightArm, rightForeArm, rightHand, grip, 1f, 1f);
+        rightHand.rotation = delta * rightHand.rotation;
+    }
 
-        // Blend in parent space so the elbow and the wrist follow the corrected shoulder.
-        leftArm.localRotation = Quaternion.Slerp(originalArm, leftArm.localRotation, weight);
-        leftForeArm.localRotation = Quaternion.Slerp(originalForearm, leftForeArm.localRotation, weight);
-        leftArmLimit.Apply(leftArm);
-        leftForearmLimit.Apply(leftForeArm);
+    public void SolveLeftHandIK(Vector3 target, float weight)
+    {
+        SolveArm(leftArm, leftForeArm, leftHand, target, weight, -1f);
+    }
+
+    private void SolveArm(Transform arm, Transform elbow, Transform wrist, Vector3 target, float weight, float side)
+    {
+        if (weight < .001f || !arm || !elbow || !wrist) return;
+        Vector3 a = arm.position, b = elbow.position, c = wrist.position;
+        float upper = (b-a).magnitude, lower = (c-b).magnitude;
+        if (upper < .05f || lower < .05f || (target-a).sqrMagnitude < .00001f) return;
+        Quaternion handRotation = wrist.rotation;
+        // Let the clavicle reach forward before the elbow locks. Keep both
+        // segments at bind length and preserve the animated wrist orientation.
+        Transform shoulder = side > 0 ? rightShoulder : leftShoulder;
+        float extra = (target-a).magnitude - (upper+lower)*.965f;
+        if (extra > 0f && shoulder)
+        {
+            Vector3 lever = a-shoulder.position;
+            Vector3 reach = Vector3.ProjectOnPlane(target-a, lever).normalized;
+            Quaternion extend = Quaternion.FromToRotation(lever, lever + reach * (extra * weight));
+            shoulder.rotation = Quaternion.RotateTowards(Quaternion.identity, extend, 24f * weight) * shoulder.rotation;
+            a = arm.position;
+            b = elbow.position;
+        }
+        Quaternion armLocal = arm.localRotation, elbowLocal = elbow.localRotation;
+        Vector3 dir = (target-a).normalized;
+        float d = Mathf.Clamp((target-a).magnitude, Mathf.Abs(upper-lower)+.02f, (upper+lower)*.986f);
+        float axial = (upper*upper + d*d - lower*lower)/(2f*d);
+        // Bias the elbow outward and down to avoid pole flips at full extension.
+        Vector3 pole = Vector3.ProjectOnPlane(b-a + rollRotation * (side*.52f*root.right-root.up)*.16f, dir);
+        if (pole.sqrMagnitude < .0001f) pole = Vector3.ProjectOnPlane(rollRotation * root.forward, dir);
+        Vector3 bend = dir*axial + pole.normalized*Mathf.Sqrt(Mathf.Max(0f, upper*upper-axial*axial));
+        arm.rotation = Quaternion.FromToRotation(b-a, bend) * arm.rotation;
+        if (arm == leftArm) leftArmLimit.Apply(arm);
+        elbow.rotation = Quaternion.FromToRotation(wrist.position-elbow.position, a+dir*d-elbow.position) * elbow.rotation;
+        if (arm == leftArm) leftForearmLimit.Apply(elbow);
+        arm.localRotation = Quaternion.Slerp(armLocal, arm.localRotation, weight);
+        elbow.localRotation = Quaternion.Slerp(elbowLocal, elbow.localRotation, weight);
+        wrist.rotation = handRotation;
     }
 
     private void AddSide(Dictionary<string, Bind> target, string side, string prefix)

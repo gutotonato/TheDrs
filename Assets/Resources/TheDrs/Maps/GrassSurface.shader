@@ -2,8 +2,8 @@ Shader "TheDrs/GrassSurface"
 {
     Properties
     {
-        _BaseColor ("Cor da Raiz", Color) = (0.16, 0.34, 0.12, 1)
-        _TipColor ("Cor da Ponta", Color) = (0.48, 0.72, 0.28, 1)
+        _BaseColor ("Cor da Raiz", Color) = (0.15, 0.285, 0.09, 1)
+        _TipColor ("Cor da Ponta", Color) = (0.365, 0.57, 0.209, 1)
     }
     SubShader
     {
@@ -35,10 +35,18 @@ Shader "TheDrs/GrassSurface"
             {
                 Varyings o;
                 float3 w = mul(unity_ObjectToWorld, v.vertex).xyz;
-                float tip = saturate(v.texcoord.y);
-                float windStrength = lerp(0.16, 0.34, saturate(_TheDrsRain));
-                float gust = sin(_Time.y * 2.2 + w.x * 0.15 + w.z * 0.12)
-                           + 0.45 * sin(_Time.y * 3.9 + w.x * 0.31 - w.z * 0.25);
+                float tip = v.color.g;
+                float d = distance(w, _WorldSpaceCameraPos);
+                float reach = v.color.b * 255.;
+                float fade = smoothstep(reach * (.66 + .12*v.color.r), reach, d);
+                // Broaden the surviving blades gradually as they become subpixel.
+                float middle = smoothstep(12., 23., d);
+                float distant = smoothstep(28., 46., d);
+                w.xz += v.texcoord.xy * (1.55*middle + 2.85*distant);
+                w.y += .022 + (.04+.06*middle+.07*distant)*tip - fade*.62;
+                float windStrength = lerp(.029, .067, saturate(_TheDrsRain));
+                float gust = sin(_Time.y*2.2 + w.x*.55 + w.z*.36)
+                           + .38*sin(_Time.y*3.9 + w.x*1.4 - w.z*.75);
                 w.x += gust * windStrength * tip * tip;
                 w.z += cos(_Time.y * 1.8 + w.z * 0.17) * windStrength * 0.65 * tip * tip;
 
@@ -56,10 +64,12 @@ Shader "TheDrs/GrassSurface"
                 float rain = saturate(_TheDrsRain);
 
                 float3 col = lerp(_BaseColor.rgb, _TipColor.rgb, i.tip);
-                col *= lerp(0.86, 1.14, i.tint);
+                col *= lerp(.79,1.21,i.tint);
                 // Sunlit translucent grass tips
                 col *= (0.72 + 0.38 * i.tip) * lerp(sunCol, float3(0.74, 0.80, 0.84), rain * 0.65);
 
+                float farBlend = smoothstep(14., 52., i.depth);
+                col = lerp(col, float3(.235,.405,.128) * (.85+.24*i.tint) * (1.-.26*rain), farBlend*.57);
                 float fog = smoothstep(55.0, 210.0, i.depth);
                 return fixed4(lerp(col, fogCol, fog), 1.0);
             }

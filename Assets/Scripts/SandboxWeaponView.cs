@@ -79,6 +79,7 @@ internal sealed class SandboxWeaponView
     private Quaternion magStartRotInWeapon = Quaternion.identity;
 
     // Procedural recoil & mechanical timers
+    private float stockLength;
     private float recoilKick;
     private float recoilVel;
     private float recoilRoll;
@@ -165,12 +166,26 @@ internal sealed class SandboxWeaponView
     {
         if (activeIndex == weaponIndex) return;
         ClearActive();
+        ResetMotion();
         activeIndex = weaponIndex;
         activeSpec = SandboxWeaponCatalog.Get(weaponIndex);
         if (weaponIndex <= 0 || activeSpec == null || string.IsNullOrEmpty(activeSpec.folder)) return;
 
         activeModel = InstantiateWeapon(activeSpec, holder.transform);
         if (activeModel == null) return;
+
+        stockLength = 0f;
+        foreach (var part in activeModel.GetComponentsInChildren<Renderer>(true))
+        {
+            Bounds bounds = part.localBounds;
+            Matrix4x4 toSocket = holder.transform.worldToLocalMatrix * part.localToWorldMatrix;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = new Vector3((i&1)==0 ? bounds.min.x : bounds.max.x,
+                    (i&2)==0 ? bounds.min.y : bounds.max.y, (i&4)==0 ? bounds.min.z : bounds.max.z);
+                stockLength = Mathf.Max(stockLength, -toSocket.MultiplyPoint3x4(corner).z);
+            }
+        }
 
         muzzle = FindRelative(activeModel.transform, activeSpec.muzzlePath);
         extractor = FindRelative(activeModel.transform, activeSpec.extractorPath);
@@ -352,6 +367,12 @@ internal sealed class SandboxWeaponView
         muzzleEffects.ClearFlash();
     }
 
+    public void ResetMotion()
+    {
+        recoilVel = recoilKick = recoilRoll = 0f;
+        swayOffset = Vector2.zero;
+    }
+
     public void UpdatePlacement(
         SandboxRetargeter retargeter,
         bool visible,
@@ -359,13 +380,15 @@ internal sealed class SandboxWeaponView
         float reloadProgress,
         float aimWeight,
         Vector2 turnDelta,
+        float carryWeight,
         float dt)
     {
-        // Spring-damped weapon recoil recovery (prototype RecoilAnimationData: Amplitude, Force, Give)
-        float stiffness = activeSpec != null ? Mathf.Lerp(110f, 195f, activeSpec.recoilForce) : 140f;
-        float damping = activeSpec != null ? Mathf.Lerp(13f, 22f, activeSpec.recoilGive * 0.35f) : 16f;
-        recoilVel += (-stiffness * recoilKick - damping * recoilVel) * dt;
-        recoilKick = Mathf.Clamp(recoilKick + recoilVel * dt, -0.05f, 0.14f);
+        // Exact critically damped response, stable across long WebGL frames.
+        float rate = activeSpec != null ? Mathf.Lerp(21f, 30f, activeSpec.recoilForce) : 25f;
+        float decay = Mathf.Exp(-rate * dt);
+        float slope = recoilVel + rate * recoilKick;
+        recoilKick = Mathf.Clamp((recoilKick + slope * dt) * decay, 0f, .029f);
+        recoilVel = (recoilVel - rate * slope * dt) * decay;
         recoilRoll = Mathf.Lerp(recoilRoll, 0f, 1f - Mathf.Exp(-14f * dt));
         shutterKick = Mathf.MoveTowards(shutterKick, 0f, dt * 11f);
         pumpTimer = Mathf.MoveTowards(pumpTimer, 0f, dt * 2.6f);
@@ -380,10 +403,19 @@ internal sealed class SandboxWeaponView
         holder.SetActive(showActive);
         if (showActive && retargeter != null && retargeter.TryGetWeaponSocket(out Vector3 wPos, out Quaternion wRot))
         {
-            // Apply recoil kickback & inertia sway in weapon-local space (+Z is barrel forward)
-            Vector3 recoilPos = wRot * new Vector3(swayOffset.x, swayOffset.y + recoilKick * 0.22f, -recoilKick);
-            Quaternion recoilRot = Quaternion.Euler(-recoilKick * 165f + swayOffset.y * 45f, swayOffset.x * 65f, recoilRoll);
-            holder.transform.SetPositionAndRotation(wPos + recoilPos, wRot * recoilRot);
+            Vector3 animatedSocket = wPos;
+            Quaternion animatedRotation = wRot;
+            retargeter.LowReady(ref wPos, ref wRot, stockLength, aimWeight, carryWeight);
+            Vector3 axis = wRot * Vector3.forward;
+            float seat = retargeter.StockCorrection(wPos, axis, stockLength);
+            Quaternion rotation = wRot * Quaternion.Euler(-recoilKick * 165f + swayOffset.y * 45f,
+                swayOffset.x * 65f, recoilRoll);
+            // Pivot at the butt instead of swinging the stock through the chest.
+            Vector3 position = wPos + axis * (seat - recoilKick)
+                + wRot * new Vector3(swayOffset.x, swayOffset.y, 0f)
+                + (rotation * Vector3.forward - axis) * stockLength;
+            holder.transform.SetPositionAndRotation(position, rotation);
+            retargeter.FollowGrip(animatedSocket, position, rotation * Quaternion.Inverse(animatedRotation));
 
             AnimateMechanicalParts(retargeter, reloading, reloadProgress);
         }
@@ -458,19 +490,16 @@ internal sealed class SandboxWeaponView
         if (hammer != null) hammer.localRotation = hammerRestRot * Quaternion.Euler(-38f * hammerTimer, 0f, 0f);
     }
 
-    public bool TryGetLeftHandTarget(float aimWeight, out Vector3 worldPos)
+    public void ApplySupportGrip(SandboxRetargeter rig, float aimWeight, float weight)
     {
-        if (activeModel == null || activeSpec == null)
-        {
-            worldPos = Vector3.zero;
-            return false;
-        }
-        // Transform root is Root (parent of LeftHandTarget in Rob Run prefabs)
+        if (activeModel == null || activeSpec == null || weight < .005f) return;
+        if (stockLength < .1f)
+            weight *= Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.35f, .9f, aimWeight));
+        if (weight < .005f) return;
         Transform frame = leftHandNode != null && leftHandNode.parent != null ? leftHandNode.parent : holder.transform;
-        Vector3 localPos = Vector3.Lerp(activeSpec.LeftHandHipPosition, activeSpec.LeftHandAimPosition, aimWeight);
-        // Subtle adjustment for hand palm center
-        worldPos = frame.TransformPoint(localPos);
-        return true;
+        Vector3 grip = Vector3.Lerp(activeSpec.LeftHandHipPosition, activeSpec.LeftHandAimPosition, aimWeight);
+        if (stockLength > .1f) grip.y = Mathf.Min(grip.y, .014f);
+        rig.SupportGrip(frame.TransformPoint(grip), holder.transform.position, holder.transform.forward, weight);
     }
 
     public void TriggerShot(Vector3[] hitPoints, bool[] hitBodies)
@@ -479,8 +508,8 @@ internal sealed class SandboxWeaponView
 
         // Recoil impulse from prefab RecoilAnimationData
         float amp = Mathf.Clamp(activeSpec.recoilAmp * 1.4f + activeSpec.recoilPitch * 0.011f, 0.025f, 0.12f);
-        recoilVel += amp * 26f;
-        recoilRoll = Random.Range(-3.2f, 3.2f) * Mathf.Clamp(activeSpec.recoilPitch * 0.45f, 0.6f, 2.2f);
+        recoilVel = Mathf.Min(1.95f, Mathf.Max(0f, recoilVel) + .55f + amp * 11f);
+        recoilRoll = Random.Range(-1.1f, 1.1f) * Mathf.Clamp(activeSpec.recoilPitch * 0.45f, 0.6f, 2.2f);
         shutterKick = 1f;
         hammerTimer = 1f;
         if (activeSpec.id == "harris500" || activeSpec.id == "ordr12") pumpTimer = 1f;

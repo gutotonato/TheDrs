@@ -82,35 +82,24 @@ Shader "TheDrs/MapSurface"
                     return fixed4(lerp(em, fogCol, smoothstep(95.0, 320.0, i.depth) * 0.5), 1.0);
                 }
 
-                // Fortnite-style stylized-realistic crystal water (crisp multi-octave ripples, fine cellular caustics, Fresnel sky reflection — NO blurry polka dots!)
-                if (_SurfaceEffect > 0.5 && _SurfaceEffect < 1.5)
+                // Cobalt mosaic pools with soft sky reflections and fine ripples.
+                if (_SurfaceEffect > .5 && _SurfaceEffect < 1.5)
                 {
                     float t = _Time.y;
                     float2 p = i.world.xz;
-                    // 4 layered crisp directional wave octaves (fine world-scale ripples)
-                    float r1 = sin(p.x * 2.6 + p.y * 1.4 + t * 2.3);
-                    float r2 = cos(p.x * 1.8 - p.y * 2.9 - t * 1.9);
-                    float r3 = sin(p.x * 5.2 - p.y * 4.1 + t * 3.4);
-                    float r4 = cos(p.x * 7.8 + p.y * 6.5 - t * 4.1);
-                    float nx = (r1 * 0.45 + r3 * 0.35 + r4 * 0.20) * 0.16;
-                    float nz = (r2 * 0.45 - r3 * 0.30 + r4 * 0.25) * 0.16;
-                    float3 wN = normalize(float3(nx, 1.0, nz));
-
-                    // Fine shimmering lattice caustics (no big blobs!)
-                    float c1 = abs(sin(p.x * 3.8 + t * 1.4 + sin(p.y * 2.5 - t * 0.9)));
-                    float c2 = abs(cos(p.y * 4.1 - t * 1.3 + cos(p.x * 2.7 + t * 1.1)));
-                    float caustic = pow(1.0 - saturate(min(c1, c2) * 1.65), 3.0);
-
-                    float fresnel = pow(1.0 - saturate(dot(wN, V)), 3.0);
-                    float spec = pow(saturate(dot(wN, H)), 140.0) * 2.2 + pow(saturate(dot(wN, H)), 28.0) * 0.25;
-
-                    // Shallow crystal water tint + crisp sky/horizon reflection
-                    float3 baseCol = i.color.rgb * (0.76 + 0.14 * (r1 * 0.5 + 0.5));
-                    baseCol += float3(0.24, 0.38, 0.42) * caustic * 0.32;
-                    float3 reflCol = lerp(skyCol * 1.18, fogCol * 1.08, 0.42);
-                    float3 waterCol = lerp(baseCol, reflCol, saturate(0.22 + fresnel * 0.70));
-                    waterCol += sunCol * spec;
-                    return fixed4(lerp(waterCol, fogCol, smoothstep(75.0, 300.0, i.depth)), 1.0);
+                    float2 wave = sin(p.xy*8.4 + p.yx*3.1 + float2(t,-t)*1.64);
+                    wave += .48*cos(p.yx*19.2 + wave + t*2.1);
+                    float3 waterN = normalize(float3(wave.x*.038,1.,wave.y*.038));
+                    float incidence = saturate(dot(waterN,V));
+                    float fresnel = pow(1.-incidence,3.);
+                    float3 reflection = reflect(-V,waterN);
+                    float3 sky = lerp(fogCol,skyCol,saturate(reflection.y*2.1));
+                    float cloud = smoothstep(.52,.91,sin(reflection.x*9.)*cos(reflection.z*6.));
+                    float3 pool = lerp(float3(.026,.145,.39),float3(.065,.34,.65),incidence);
+                    pool *= .95 + .045*wave.y;
+                    float3 water = lerp(pool,sky+cloud*.14,.08+.63*fresnel);
+                    water += sunCol*pow(saturate(dot(waterN,H)),155.)*1.3;
+                    return fixed4(lerp(water,fogCol,smoothstep(80.,320.,i.depth)),1.);
                 }
 
                 float3 tex = tex2D(_MainTex, i.uv).rgb;
@@ -119,6 +108,36 @@ Shader "TheDrs/MapSurface"
                 // Subtle large-scale macro variation so lawns & stone don't look tiled
                 float macro = 0.94 + 0.06 * sin(i.world.x * 0.075) * cos(i.world.z * 0.075);
                 albedo *= macro;
+                if (_SurfaceEffect < -2.5)
+                {
+                    // Clay barrel tiles in the clubhouse roof frame.
+                    float2 q = i.world.xz - float2(-30.5,27.);
+                    float2 local = float2(dot(q,float2(.78801,-.61566)),dot(q,float2(.61566,.78801)));
+                    float2 uv = local / float2(.195,.355);
+                    float2 tile = floor(uv);
+                    float variation = frac(52.982 * frac(dot(tile,float2(.06711,.00584))));
+                    float flute = cos(uv.x*6.283185);
+                    float joint = smoothstep(.0,.095,frac(uv.y));
+                    float detail = 1.-smoothstep(18.,85.,i.depth);
+                    albedo = i.color.rgb * (.86+.18*tex.r) *
+                             lerp(1., (.94+.15*flute+.11*variation)*(.68+.32*joint), detail);
+                }
+                else if (_SurfaceEffect < -1.5)
+                {
+                    // Paint inherits the same joints and wear as adjacent pavers.
+                    float grain = frac(52.982 * frac(dot(floor(i.world.xz*138.), float2(.06711,.00584))));
+                    float wear = smoothstep(.24, .47, tex.g + grain*.12);
+                    albedo = lerp(albedo, float3(.98,.74,.17) * (.58 + tex.g*.68), wear*.92);
+                }
+                else if (_SurfaceEffect < -.5)
+                {
+                    float2 p = i.world.xz;
+                    float3 detail = tex2D(_MainTex, float2(p.x+p.y,p.x-p.y)*.19).rgb;
+                    float patch = sin(p.x*.83 + sin(p.y*.65)*2.) * sin(p.y*1.18+p.x*.35);
+                    albedo *= (.64 + detail.g*.58 + .14*patch);
+                    albedo += (tex - detail) * .42;
+                    albedo = max(albedo, .02);
+                }
 
                 // Darken slightly when wet during tropical rain
                 albedo *= lerp(1.0, 0.80, rain * saturate(N.y * 0.8 + 0.2));

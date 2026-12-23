@@ -113,7 +113,24 @@ internal sealed class SandboxMatchView
     private ParticleSystem leafVfx;
     private Mesh visibleMesh;
     private Mesh collisionMesh;
-    private Mesh grassMesh;
+    private const int GrassCellSize = 8;
+    // Nested sets of blades. Vertex colors carry the last visible metre
+    // of each layer, so changing the mesh never removes visible leaves.
+    private const int GrassReach = 76;
+    private const int GrassPadding = 8; // half diagonal, root jitter and camera step
+    private const int GrassRadius = (GrassReach + GrassPadding + GrassCellSize - 1) / GrassCellSize;
+    private readonly List<Vector2> bladeEdges = new List<Vector2>();
+    private readonly Dictionary<Vector2Int, List<Vector3>> grassRoots = new Dictionary<Vector2Int, List<Vector3>>();
+    private readonly Dictionary<Vector2Int, (MeshFilter filter, int count)> grassCells =
+        new Dictionary<Vector2Int, (MeshFilter filter, int count)>();
+    private readonly Stack<MeshFilter> spareGrass = new Stack<MeshFilter>();
+    private readonly List<Vector2Int> retiredGrass = new List<Vector2Int>();
+    private readonly List<Vector3> bladeVertices = new List<Vector3>();
+    private readonly List<Color32> bladeColors = new List<Color32>();
+    private readonly List<int> bladeIndices = new List<int>();
+    private Vector2 lastGrassCenter = Vector2.positiveInfinity;
+    private readonly List<Transform> koi = new List<Transform>();
+    private readonly List<Mesh> koiMeshes = new List<Mesh>();
     private Mesh foliageMesh;
     private Vector3 cartTarget;
     private Quaternion cartRotation;
@@ -138,7 +155,7 @@ internal sealed class SandboxMatchView
             MapMaterial(surface, "Metal", 2.2f, 0f, 0.55f, 56f),
             MapMaterial(surface, "Bricks", 2.4f, 0f, 0.14f, 18f),
             MapMaterial(surface, "Tiles", 2.0f, 0f, 0.28f, 38f),
-            MapMaterial(surface, "Gramado", 3.0f, 0f, 0.06f, 12f),
+            MapMaterial(surface, "Gramado", 1.7f, -1f, 0.06f, 12f),
             MapMaterial(surface, null, 1f, 1f, 0.90f, 96f),
             MapMaterial(surface, "ConcreteWall", 2.5f, 2f, 0.80f, 72f),
             MapMaterial(surface, null, 1f, 3f, 0f, 8f),
@@ -150,6 +167,10 @@ internal sealed class SandboxMatchView
             MapMaterial(surface, "ConcretoLiso", 2.6f, 0f, 0.24f, 34f),
             MapMaterial(surface, "Terra", 2.0f, 0f, 0.06f, 10f),
             MapMaterial(fenceShader != null ? fenceShader : surface, "Alambrado", 0.48f, 0f, 0.40f, 36f),
+            MapMaterial(surface, "Intertravado", 2.2f, -2f, 0.14f, 22f),
+            MapMaterial(Resources.Load<Shader>("TheDrs/Maps/PondSurface"), null, 1f, 0f, 0f, 1f),
+            MapMaterial(Resources.Load<Shader>("TheDrs/Maps/ClubGlass"), null, 1f, 0f, 0f, 1f),
+            MapMaterial(surface, "ConcretoLiso", 1.6f, -3f, .09f, 12f),
         };
 
         Shader skyShader = Resources.Load<Shader>("TheDrs/Maps/SkyDome");
@@ -177,7 +198,7 @@ internal sealed class SandboxMatchView
         abilityMaterial = new Material(unlit) { color = new Color(0.95f, 0.52f, 0.16f) };
         trackMaterial = new Material(unlit) { color = new Color(0.24f, 0.31f, 0.38f) };
         mintMaterial = new Material(unlit) { color = new Color(0.42f, 0.93f, 0.74f) };
-        splashMaterial = new Material(unlit) { color = new Color(0.84f, 0.96f, 1.0f, 0.9f) };
+        splashMaterial = new Material(Resources.Load<Shader>("TheDrs/Maps/Spray")) { color = new Color(0.84f, 0.96f, 1.0f, 0.9f) };
         rainMaterial = new Material(unlit) { color = new Color(0.76f, 0.84f, 0.94f, 0.75f) };
         leafMaterial = new Material(unlit) { color = new Color(0.55f, 0.78f, 0.36f, 0.9f) };
 
@@ -297,9 +318,12 @@ internal sealed class SandboxMatchView
             BuildPayload();
             if (map.route != null && map.route.Length > 1)
             {
-                LineRenderer track = CreateLine("Rota da carga", trackMaterial, 0.22f);
-                track.positionCount = map.route.Length;
-                for (int i = 0; i < map.route.Length; i++) track.SetPosition(i, map.route[i] + Vector3.up * 0.08f);
+                if (mapId != "alpha")
+                {
+                    LineRenderer track = CreateLine("Rota da carga", trackMaterial, 0.22f);
+                    track.positionCount = map.route.Length;
+                    for (int i = 0; i < map.route.Length; i++) track.SetPosition(i, map.route[i] + Vector3.up * 0.08f);
+                }
                 cartTarget = map.route[0];
                 cart.transform.position = cartTarget;
                 lastCartPosition = cartTarget;
@@ -341,115 +365,135 @@ internal sealed class SandboxMatchView
         r.receiveShadows = false;
     }
 
+    private static Vector2Int GrassCell(Vector3 p)
+    {
+        return new Vector2Int(Mathf.FloorToInt(p.x / GrassCellSize), Mathf.FloorToInt(p.z / GrassCellSize));
+    }
+
     private void BuildTrueGrass(float[] tufts)
     {
-        bool useAtlas = foliageMaterial != null && foliageMaterial.mainTexture != null;
-        if (!useAtlas && grassMaterial == null) return;
-        int tuftCount = tufts.Length / 3;
-
-        if (useAtlas)
+        if (grassMaterial == null) return;
+        for (int i = 0; i + 2 < tufts.Length; i += 3)
         {
-            // Crossed alpha-cutout fine grass tuft cards from VegetacaoAtlas (u: 0.25..0.50, v: 0.75..1.00)
-            var verts = new List<Vector3>(tuftCount * 8);
-            var norms = new List<Vector3>(tuftCount * 8);
-            var uvs = new List<Vector2>(tuftCount * 8);
-            var cols = new List<Color32>(tuftCount * 8);
-            var tris = new List<int>(tuftCount * 12);
-
-            for (int t = 0; t < tuftCount; t++)
-            {
-                Vector3 root = new Vector3(tufts[t * 3], tufts[t * 3 + 1] - 0.03f, tufts[t * 3 + 2]);
-                uint h = (uint)(t * 747796405u + 2891336453u);
-                h = ((h >> ((int)(h >> 28) + 4)) ^ h) * 277803737u;
-                float baseAngle = (h & 1023) * (Mathf.PI * 2f / 1024f);
-                float tuftH = 0.30f + (((h >> 18) & 255) / 255f) * 0.22f;
-                float halfW = 0.26f + (((h >> 26) & 63) / 63f) * 0.14f;
-                float shade = 0.88f + (((h >> 10) & 127) / 127f) * 0.26f;
-                byte rb = (byte)Mathf.Clamp(Mathf.RoundToInt(215f * shade), 0, 255);
-                byte gb = (byte)Mathf.Clamp(Mathf.RoundToInt(235f * shade), 0, 255);
-                byte bb = (byte)Mathf.Clamp(Mathf.RoundToInt(185f * shade), 0, 255);
-                var cBot = new Color32((byte)(rb * 7 / 10), (byte)(gb * 7 / 10), (byte)(bb * 7 / 10), 0);
-                var cTop = new Color32(rb, gb, bb, 220);
-
-                for (int k = 0; k < 2; k++)
-                {
-                    float ang = baseAngle + k * (Mathf.PI * 0.5f);
-                    Vector3 side = new Vector3(Mathf.Cos(ang) * halfW, 0f, Mathf.Sin(ang) * halfW);
-                    int idx = verts.Count;
-                    verts.Add(root - side);
-                    verts.Add(root + side);
-                    verts.Add(root + side + Vector3.up * tuftH);
-                    verts.Add(root - side + Vector3.up * tuftH);
-                    norms.Add(Vector3.up); norms.Add(Vector3.up); norms.Add(Vector3.up); norms.Add(Vector3.up);
-                    uvs.Add(new Vector2(0.252f, 0.752f));
-                    uvs.Add(new Vector2(0.498f, 0.752f));
-                    uvs.Add(new Vector2(0.498f, 0.996f));
-                    uvs.Add(new Vector2(0.252f, 0.996f));
-                    cols.Add(cBot); cols.Add(cBot); cols.Add(cTop); cols.Add(cTop);
-                    tris.Add(idx); tris.Add(idx + 1); tris.Add(idx + 2);
-                    tris.Add(idx); tris.Add(idx + 2); tris.Add(idx + 3);
-                }
-            }
-
-            grassMesh = new Mesh { indexFormat = verts.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
-            grassMesh.SetVertices(verts);
-            grassMesh.SetNormals(norms);
-            grassMesh.SetUVs(0, uvs);
-            grassMesh.SetColors(cols);
-            grassMesh.SetTriangles(tris, 0);
-            grassMesh.RecalculateBounds();
-
-            var grassObj = new GameObject("Grama 3D Real");
-            grassObj.transform.SetParent(level.transform, false);
-            grassObj.AddComponent<MeshFilter>().sharedMesh = grassMesh;
-            MeshRenderer mr = grassObj.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = foliageMaterial;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-            return;
+            var p = new Vector3(tufts[i], tufts[i+1], tufts[i+2]);
+            var key = GrassCell(p);
+            if (!grassRoots.TryGetValue(key, out var roots))
+                grassRoots[key] = roots = new List<Vector3>();
+            roots.Add(p);
         }
+    }
 
-        const int bladesPerTuft = 3;
-        int totalBlades = tuftCount * bladesPerTuft;
-        var v2 = new List<Vector3>(totalBlades * 3);
-        var u2 = new List<Vector2>(totalBlades * 3);
-        var c2 = new List<Color32>(totalBlades * 3);
-        var t2 = new List<int>(totalBlades * 3);
-        for (int t = 0; t < tuftCount; t++)
+    private MeshFilter NewGrassCell()
+    {
+        var go = new GameObject("Gramado");
+        go.transform.SetParent(level.transform, false);
+        var filter = go.AddComponent<MeshFilter>();
+        filter.sharedMesh = new Mesh();
+        filter.sharedMesh.MarkDynamic();
+        var renderer = go.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = grassMaterial;
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        return filter;
+    }
+
+    private void FillGrassCell(Mesh mesh, Vector2Int key, List<Vector3> roots, int count)
+    {
+        // One triangle per blade, with independent position, width and lean.
+        // The same cell always regrows identically when revisited.
+        uint seed = unchecked((uint)(key.x * 73856093 ^ key.y * 19349663));
+        uint state = 0;
+        float Next()
         {
-            Vector3 root = new Vector3(tufts[t * 3], tufts[t * 3 + 1] - 0.02f, tufts[t * 3 + 2]);
-            uint h = (uint)(t * 747796405u + 2891336453u);
-            h = ((h >> ((int)(h >> 28) + 4)) ^ h) * 277803737u;
-            float baseAngle = (h & 1023) * (Mathf.PI * 2f / 1024f);
-            byte tint = (byte)(100 + ((h >> 10) & 127));
-            float tuftH = 0.24f + (((h >> 18) & 255) / 255f) * 0.20f;
-            float bladeW = 0.14f + (((h >> 26) & 63) / 63f) * 0.08f;
-            for (int b = 0; b < bladesPerTuft; b++)
+            state = unchecked(state * 1664525u + 1013904223u);
+            return (state >> 8) * (1f / 16777216f);
+        }
+        bladeVertices.Clear();
+        bladeColors.Clear();
+        bladeEdges.Clear();
+        foreach (Vector3 center in roots)
+        {
+            // Reset per root so a lower count preserves the common blades.
+            seed = unchecked(seed + 0x9E3779B9u);
+            state = seed;
+            float length = .14f + .10f * Next();
+            for (int b = 0; b < count; b++)
             {
-                float ang = baseAngle + b * 2.0944f;
-                float ox = Mathf.Cos(ang) * 0.12f, oz = Mathf.Sin(ang) * 0.12f;
-                Vector3 side = new Vector3(-Mathf.Sin(ang) * bladeW, 0f, Mathf.Cos(ang) * bladeW);
-                Vector3 center = root + new Vector3(ox, 0f, oz);
-                float bh = tuftH * (0.85f + 0.15f * b);
-                int idx = v2.Count;
-                v2.Add(center - side); v2.Add(center + side);
-                v2.Add(center + Vector3.up * bh + new Vector3(ox * 0.45f, 0f, oz * 0.45f));
-                u2.Add(new Vector2(0f, 0f)); u2.Add(new Vector2(1f, 0f)); u2.Add(new Vector2(0.5f, 1f));
-                var c = new Color32(tint, tint, tint, 255);
-                c2.Add(c); c2.Add(c); c2.Add(c);
-                t2.Add(idx); t2.Add(idx + 1); t2.Add(idx + 2);
+                float angle = Next() * 6.2831853f;
+                float radius = .32f * Mathf.Sqrt(Next());
+                var direction = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+                var root = center + direction * radius - Vector3.up * .048f;
+                float width = .013f + .016f * Next();
+                var edge = new Vector3(-direction.z, 0, direction.x) * width;
+                float height = length * (.7f + .6f * Next());
+                var lean = direction * (.034f + .13f * Next());
+                bladeVertices.Add(root-edge);
+                bladeVertices.Add(root+edge);
+                bladeVertices.Add(root + Vector3.up * height + lean);
+                var halfWidth = new Vector2(edge.x, edge.z);
+                bladeEdges.Add(-halfWidth);
+                bladeEdges.Add(halfWidth);
+                bladeEdges.Add(Vector2.zero);
+                byte tint = (byte)(Next()*256);
+                byte reach = (byte)(b < 3 ? GrassReach : b < 10 ? 40 : 20);
+                bladeColors.Add(new Color32(tint,0,reach,255));
+                bladeColors.Add(new Color32(tint,0,reach,255));
+                bladeColors.Add(new Color32(tint,255,reach,255));
             }
         }
-        grassMesh = new Mesh { indexFormat = v2.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
-        grassMesh.SetVertices(v2); grassMesh.SetUVs(0, u2); grassMesh.SetColors(c2); grassMesh.SetTriangles(t2, 0);
-        grassMesh.RecalculateBounds();
-        var fallbackObj = new GameObject("Grama 3D Real");
-        fallbackObj.transform.SetParent(level.transform, false);
-        fallbackObj.AddComponent<MeshFilter>().sharedMesh = grassMesh;
-        MeshRenderer fmr = fallbackObj.AddComponent<MeshRenderer>();
-        fmr.sharedMaterial = grassMaterial;
-        fmr.shadowCastingMode = ShadowCastingMode.Off;
-        fmr.receiveShadows = false;
+        while (bladeIndices.Count < bladeVertices.Count) bladeIndices.Add(bladeIndices.Count);
+        mesh.Clear();
+        mesh.SetVertices(bladeVertices);
+        mesh.SetColors(bladeColors);
+        mesh.SetUVs(0, bladeEdges);
+        mesh.SetTriangles(bladeIndices, 0, bladeVertices.Count, 0);
+    }
+
+    private void UpdateGrass(Vector3 cameraPosition)
+    {
+        if (grassRoots.Count == 0) return;
+        Vector3 p = level.transform.InverseTransformPoint(cameraPosition);
+        var center = new Vector2(p.x, p.z);
+        if ((center-lastGrassCenter).sqrMagnitude < 2.25f) return;
+        lastGrassCenter = center;
+        var cell = GrassCell(p);
+        const int outer = GrassReach + GrassPadding;
+        const int mid = 40 + GrassPadding;
+        const int near = 20 + GrassPadding;
+        float DistanceSquared(Vector2Int key)
+        {
+            var midpoint = new Vector2(key.x+.5f,key.y+.5f) * GrassCellSize;
+            return (midpoint-center).sqrMagnitude;
+        }
+        retiredGrass.Clear();
+        foreach (var pair in grassCells)
+            if (DistanceSquared(pair.Key) > (outer+3)*(outer+3)) retiredGrass.Add(pair.Key);
+        foreach (var key in retiredGrass)
+        {
+            var old = grassCells[key].filter;
+            old.gameObject.SetActive(false);
+            spareGrass.Push(old);
+            grassCells.Remove(key);
+        }
+        for (int x = -GrassRadius; x <= GrassRadius; x++)
+        for (int y = -GrassRadius; y <= GrassRadius; y++)
+        {
+            var key = cell + new Vector2Int(x,y);
+            float d2 = DistanceSquared(key);
+            if (d2 > outer*outer || !grassRoots.TryGetValue(key, out var roots)) continue;
+            bool active = grassCells.TryGetValue(key, out var current);
+            int count = d2 <= near*near ? 40 : d2 <= mid*mid ? 10 : 3;
+            if (active)
+            {
+                if (current.count == count) continue;
+                // Hysteresis prevents repeated rebuilds when strafing at a boundary.
+                if (current.count == 40 && d2 < (near+3)*(near+3)) continue;
+                if (current.count == 10 && count == 3 && d2 < (mid+3)*(mid+3)) continue;
+            }
+            var patch = active ? current.filter : spareGrass.Count == 0 ? NewGrassCell() : spareGrass.Pop();
+            FillGrassCell(patch.sharedMesh, key, roots, count);
+            if (!active) patch.gameObject.SetActive(true);
+            grassCells[key] = (patch, count);
+        }
     }
 
     private void BuildRealisticFoliage(MapData map)
@@ -723,21 +767,70 @@ internal sealed class SandboxMatchView
 
     private void BuildFountainVfx(Vector3 pos)
     {
+        mapMaterials[19].SetVector("_Source", pos);
+        for (int i = 0; i < 7; i++) BuildKoi(i);
         fountainVfx = CreateVfx("Fonte do Lago VFX", splashMaterial, pos);
         var main = fountainVfx.main;
+        fountainVfx.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         main.loop = true;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.95f, 1.35f);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(.85f, 1.18f);
         main.startSpeed = new ParticleSystem.MinMaxCurve(4.4f, 5.8f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.055f, 0.115f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.018f, 0.052f);
         main.gravityModifier = 0.92f;
-        main.maxParticles = 240;
+        main.maxParticles = 1500;
         var em = fountainVfx.emission;
-        em.rateOverTime = 110f;
+        em.rateOverTime = 1150f;
         var sh = fountainVfx.shape;
         sh.shapeType = ParticleSystemShapeType.Cone;
         sh.angle = 9f;
-        sh.radius = 0.22f;
+        sh.radius = 0.09f;
         sh.rotation = new Vector3(-90f, 0f, 0f);
+        fountainVfx.Play();
+    }
+
+    private void BuildKoi(int index)
+    {
+        // Elliptical cross sections taper from nose to tail.
+        float[] widths = { .013f, .067f, .084f, .064f, .022f, .075f };
+        var vertices = new Vector3[48];
+        var colors = new Color32[48];
+        var triangles = new int[240];
+        int t = 0;
+        for (int j = 0; j < 48; j++)
+        {
+            int ring = j / 8;
+            float a = j * Mathf.PI / 4;
+            vertices[j] = new Vector3(Mathf.Cos(a) * widths[ring],
+                Mathf.Sin(a) * widths[ring] * .72f, .29f - .116f * ring);
+            colors[j] = index == 2 ? new Color32(48, 55, 49, 255) :
+                (index % 2 == 0 && ring != 2 && ring != 4) ? new Color32(235, 223, 192, 255) :
+                new Color32(244, (byte)(84 + index * 10), 24, 255);
+            if (ring == 5) continue;
+            int next = ring * 8 + (j+1) % 8;
+            triangles[t++] = j; triangles[t++] = j+8; triangles[t++] = next;
+            triangles[t++] = next; triangles[t++] = j+8; triangles[t++] = next+8;
+        }
+        var mesh = new Mesh { vertices = vertices, colors32 = colors, triangles = triangles };
+        mesh.RecalculateNormals();
+        var fish = new GameObject("Carpa");
+        fish.transform.SetParent(level.transform, false);
+        fish.AddComponent<MeshFilter>().sharedMesh = mesh;
+        fish.AddComponent<MeshRenderer>().sharedMaterial = mapMaterials[15];
+        koi.Add(fish.transform);
+        koiMeshes.Add(mesh);
+    }
+
+    private void Swim()
+    {
+        for (int i = 0; i < koi.Count; i++)
+        {
+            float a = Time.time * (.14f + .011f*i) + i*2.4f;
+            float r = 1.7f + .26f*i;
+            Vector3 offset = new Vector3(r*1.25f*Mathf.Cos(a), -.31f, r*.84f*Mathf.Sin(a));
+            koi[i].localPosition = fountainVfx.transform.localPosition + offset;
+            Vector3 tangent = new Vector3(-1.25f*Mathf.Sin(a), 0, .84f*Mathf.Cos(a));
+            koi[i].localRotation = Quaternion.LookRotation(tangent) * Quaternion.Euler(0, 6*Mathf.Sin(8*a), 0);
+        }
     }
 
     private void BuildAtmosphereVfx()
@@ -826,6 +919,7 @@ internal sealed class SandboxMatchView
 
     public void SyncCameraAtmosphere(Vector3 camPos)
     {
+        UpdateGrass(camPos);
         if (skyDome != null) skyDome.transform.position = camPos;
         if (rainVfx != null) rainVfx.transform.position = camPos + Vector3.up * 16f;
         if (leafVfx != null) leafVfx.transform.position = camPos + Vector3.up * 4.5f;
@@ -1215,6 +1309,7 @@ internal sealed class SandboxMatchView
 
     public void Tick(float frame)
     {
+        Swim();
         float blend = 1f - Mathf.Exp(-19f * frame);
         if (cart != null)
         {
@@ -1248,7 +1343,15 @@ internal sealed class SandboxMatchView
         }
         if (visibleMesh != null) Object.Destroy(visibleMesh);
         if (collisionMesh != null) Object.Destroy(collisionMesh);
-        if (grassMesh != null) Object.Destroy(grassMesh);
+        foreach (var patch in grassCells.Values) Object.Destroy(patch.filter.sharedMesh);
+        foreach (var patch in spareGrass) Object.Destroy(patch.sharedMesh);
+        grassCells.Clear();
+        spareGrass.Clear();
+        grassRoots.Clear();
+        lastGrassCenter = Vector2.positiveInfinity;
+        foreach (var mesh in koiMeshes) Object.Destroy(mesh);
+        koiMeshes.Clear();
+        koi.Clear();
         if (foliageMesh != null) Object.Destroy(foliageMesh);
         foreach (Effect effect in effects.Values) Object.Destroy(effect.Body);
         effects.Clear();

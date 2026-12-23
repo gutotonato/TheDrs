@@ -256,6 +256,25 @@ def tex_gramado(size=1024):
     col = col * (1 - dryness[..., None]) + dry[None, None, :] * dryness[..., None]
     speck = value_noise(size, 300, 300, 46) > 0.86
     col = np.where(speck[..., None], col * 0.72, col)
+    # Short, overlapping blades remain visible between the animated leaves
+    # and beyond their draw distance. Wrap both axes for seamless tiling.
+    rng = np.random.default_rng(510)
+    count = size*size // 42
+    x, y = rng.uniform(0, size, (2, count))
+    angle = rng.uniform(0, 2*math.pi, count)
+    length = rng.uniform(.012, .041, count)*size
+    bend = rng.uniform(-.35,.35,count)
+    dx,dy = np.cos(angle),np.sin(angle)
+    color = rng.uniform(.8,1.17,(count,1))
+    for t in np.linspace(0,1,36):
+        cx = x + length * (dx*t - dy*bend*t*t)
+        cy = y + length * (dy*t + dx*bend*t*t)
+        shade = color * (C(38,84,29)*(1-t) + C(120,166,67)*t)
+        for side in (-1,0,1):
+            width = side * (1.45 - 1.35*t)
+            u = np.floor(cx-dy*width).astype(int)%size
+            v = np.floor(cy+dx*width).astype(int)%size
+            col[v,u] = col[v,u]*.18 + shade*(.82 + .065*side)
     return col
 
 

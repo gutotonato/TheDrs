@@ -47,14 +47,13 @@ MATERIAL_SPEC = {
     # Terrain & Roads (photo-referenced to IMG_3519 / IMG_3520!)
     "Via":                (11, (212, 214, 212)),  # Interlocking grey concrete pavers (Alameda)
     "Meio Fio":           (15, (218, 216, 208)),  # Crisp concrete curb border
-    "Faixa Amarela":      ( 1, (240, 200,  64)),  # Yellow road lane markings
+    "Faixa Amarela":      (18, (212, 214, 212)),  # Yellow road lane markings
     "Piso":               (10, (244, 240, 232)),  # Cream/white pedra portuguesa walkways
-    "Piso Areia":         (10, (232, 210, 176)),  # Warm sandstone/tan mosaic promenade
     "Piso Placa":         ( 1, (238, 232, 222)),  # Large beige stone lobby slabs
     "Deck":               ( 2, (176, 126,  84)),  # Rich warm timber wood deck
     "Borda piscina":      ( 1, (236, 230, 214)),  # Cream sandstone pool coping
     "Piscina":            ( 7, ( 38, 168, 228)),  # Vibrant turquoise mosaic pool water
-    "Lago":               ( 7, ( 42, 138, 126)),  # Clear emerald koi pond & stream water
+    "Lago":               (19, ( 42, 138, 126)),  # Clear emerald koi pond & stream water
     "Quadra verde":       (15, ( 76, 140,  94)),  # Sage-green tennis/sports apron
     "Quadra azul":        (15, ( 68,  98, 128)),  # Slate-blue inner tennis court
     "Quadra terracota":   (15, (192,  86,  66)),  # Terracotta sports court
@@ -89,7 +88,19 @@ MATERIAL_SPEC = {
     "Faixa Terracota":    ( 0, (198, 156, 122)),
     "Sacada":             ( 0, (214, 210, 202)),
     "Vidro":              ( 8, ( 92, 142, 178)),
-    "Vidro Aquecido":     ( 8, (118, 184, 214)),
+    "Vidro Clube":        (20, (112, 153, 164)),
+    "Telha Clube":        (21, (213, 124, 81)),
+    "Junta":              (15, (144, 139, 130)),
+    "Marfim":             (15, (232, 226, 211)),
+    "Caixilho":           (15, (252, 250, 241)),
+    "Freijo":             ( 2, (224, 139,  81)),
+    "Porcelanato":        ( 1, (153, 147, 136)),
+    "Deck Clube":         ( 2, (209, 164, 136)),
+    "Deck Claro":         ( 2, (225, 183, 149)),
+    "Deck Mel":           ( 2, (188, 145, 121)),
+    "Raia":               (15, (211, 221, 221)),
+    "Boia":               (15, (194, 70, 48)),
+    "Trama":              (15, ( 92,  75,  62)),
     "Clube":              ( 0, (232, 230, 224)),
     "Faixa Clube":        ( 4, (176,  72,  48)),
     "Cobertura":          ( 3, (186, 190, 194)),
@@ -105,8 +116,10 @@ MATERIAL_SPEC = {
     "Metal Branco":       ( 3, (238, 240, 242)),
     "Luz Quente":         ( 9, (255, 228, 162)),
     "Luz Fonte":          ( 9, (124, 246, 232)),
-    "Koi Laranja":        ( 9, (248, 118,  34)),
-    "Koi Ouro":           ( 9, (248, 208,  72)),
+    "Seixo":              (15, (159, 147, 121)),
+    "Granito":            (15, (111, 113, 104)),
+    "Ninfeia":            (14, (150, 182, 108)),
+    "Leito":              (16, (118, 141, 112)),
     "Brinquedo Azul":     ( 3, ( 58, 146, 224)),
     "Brinquedo Vermelho": ( 3, (228,  78,  68)),
     "Brinquedo Amarelo":  ( 3, (244, 196,  54)),
@@ -119,13 +132,22 @@ MATERIAL_SPEC = {
 NO_COLLIDE_MATERIALS = {
     "Folha 1", "Folha 2", "Folha 3", "Folha 4", "Folha 5", "Folha 6",
     "Folha Palmeira", "Trepadeira", "Marcação", "Faixa Amarela",
-    "Luz Quente", "Luz Fonte", "Koi Laranja", "Koi Ouro", "Lago", "Piscina",
+    "Raia", "Boia", "Deck Clube", "Deck Claro", "Deck Mel", "Luz Quente", "Luz Fonte", "Seixo", "Granito", "Ninfeia", "Lago", "Piscina",
 }
 
 # Road classification from FDG_NOVO.blend:
 ALAMEDA_ROADS = {"TPX_Roads_12", "TPX_Roads_28"}
-SANDSTONE_PATHS = {"TPX_Roads_18", "TPX_Roads_20", "TPX_Roads_5", "TPX_Roads_11"}
+WIDE_PATHS = {"TPX_Roads_18", "TPX_Roads_20", "TPX_Roads_5", "TPX_Roads_11"}
 SKIP_ROADS = {"TPX_Roads_9"}  # tiny 3.8m stub outside perimeter
+
+
+PLAZA = (65.0, -43.5)
+FIELD = (31.5, -38.5)
+FIELD_YAW = math.radians(2)
+TENNIS = (-89, 102)
+PLAYGROUNDS = [(-74, 52), (-111, 87), (112, -78)]
+GYM, TENT = (-23, 14.5), (-23, 2.5)
+POND, POND_ANGLE = (-31.5, -35.5), math.radians(-32)
 
 
 def blender_to_unity(v):
@@ -231,8 +253,8 @@ class GeoBuilder:
         )
         res = bmesh.ops.create_cube(self.bm, size=1.0, matrix=xform)
         verts = set(res["verts"])
-        for f in self.bm.faces:
-            if all(v in verts for v in f.verts):
+        for v in verts:
+            for f in v.link_faces:
                 f.material_index = m_idx
 
     def add_cylinder(self, base_center, radius_bottom, radius_top, height, segments, mat_name, yaw=0.0):
@@ -244,8 +266,8 @@ class GeoBuilder:
             radius1=radius_bottom, radius2=radius_top, depth=height, matrix=xform
         )
         verts = set(res["verts"])
-        for f in self.bm.faces:
-            if all(v in verts for v in f.verts):
+        for v in verts:
+            for f in v.link_faces:
                 f.material_index = m_idx
 
     def add_icosphere(self, center, radius, mat_name, subdivisions=1, scale=(1.0, 1.0, 1.0)):
@@ -253,20 +275,20 @@ class GeoBuilder:
         xform = mathutils.Matrix.Translation(center) @ mathutils.Matrix.Diagonal((scale[0], scale[1], scale[2], 1.0))
         res = bmesh.ops.create_icosphere(self.bm, subdivisions=subdivisions, radius=radius, matrix=xform)
         verts = set(res["verts"])
-        for f in self.bm.faces:
-            if all(v in verts for v in f.verts):
+        for v in verts:
+            for f in v.link_faces:
                 f.material_index = m_idx
 
     def add_ribbon(self, pts_xy, width, terrain_bvh, mat_name, lift_z=0.06, curb_mat=None, curb_w=0.45):
         """Drape a crisp multi-segment 3D road/path/stream ribbon seamlessly onto terrain relief!"""
         if len(pts_xy) < 2:
             return
-        # Subdivide polyline every ~3.0m so it follows every hill & curve cleanly without clipping
+        # Subdivide polyline every ~0.75m so it follows every hill & curve cleanly without clipping
         dense = [pts_xy[0]]
         for i in range(1, len(pts_xy)):
             ax, ay = pts_xy[i - 1]; bx, by = pts_xy[i]
             d = math.hypot(bx - ax, by - ay)
-            steps = max(1, int(round(d / 3.0)))
+            steps = max(1, math.ceil(d / 0.75))
             for s in range(1, steps + 1):
                 t = s / steps
                 dense.append((ax + (bx - ax) * t, ay + (by - ay) * t))
@@ -279,6 +301,8 @@ class GeoBuilder:
         m_curb = self.mat(curb_mat) if curb_mat else None
         half = width * 0.5
 
+        previous = None
+        distance = 0.0
         left_vs, right_vs = [], []
         c_left_vs, c_right_vs = [], []
         for i, (x, y) in enumerate(dense):
@@ -291,6 +315,27 @@ class GeoBuilder:
             lx, ly = x + nx * half, y + ny * half
             rx, ry = x - nx * half, y - ny * half
             cz = sample_z(x, y)
+            if mat_name == "Via":
+                # Separate horizontal and vertical strips share edges. The paint
+                # replaces the centre of the paving, including on banked turns.
+                section = []
+                for offset, rise in ((half + curb_w, -.28), (half + curb_w, .11),
+                                     (half + .04, .14), (half, .11), (half, 0),
+                                     (1.55, 0), (.085, 0), (-.085, 0), (-1.55, 0),
+                                     (-half, 0), (-half, .11), (-half - .04, .14),
+                                     (-half - curb_w, .11), (-half - curb_w, -.28)):
+                    px, py = x + nx * offset, y + ny * offset
+                    section.append(self.bm.verts.new((px, py, sample_z(px, py) + lift_z + rise)))
+                if previous:
+                    length = math.dist(dense[i-1], dense[i])
+                    for k in range(len(section)-1):
+                        face = self.bm.faces.new((previous[k], previous[k+1], section[k+1], section[k]))
+                        paint = k == 6 and (distance + length * .5) % 6 < 3.8
+                        face.material_index = (m_curb if k < 4 or k >= 9 else
+                                               self.mat("Faixa Amarela") if paint else m_main)
+                    distance += length
+                previous = section
+                continue
             lz = max(sample_z(lx, ly), cz - 0.15) + lift_z
             rz = max(sample_z(rx, ry), cz - 0.15) + lift_z
             left_vs.append(self.bm.verts.new((lx, ly, lz)))
@@ -302,6 +347,8 @@ class GeoBuilder:
                 c_left_vs.append(self.bm.verts.new((clx, cly, sample_z(clx, cly) + lift_z + 0.03)))
                 c_right_vs.append(self.bm.verts.new((crx, cry, sample_z(crx, cry) + lift_z + 0.03)))
 
+        if previous:
+            return
         for i in range(len(dense) - 1):
             try:
                 f = self.bm.faces.new((left_vs[i], right_vs[i], right_vs[i + 1], left_vs[i + 1]))
@@ -579,44 +626,71 @@ def carve_wetbar_pit(terrain, center_xy, yaw=0.0, half_w=1.45, half_l=1.15, dept
     print(f"Carved sunken Hawaiian wet-bar pit at {center_xy} depth={depth:.2f}m ({carved} verts)")
 
 
-def carve_skate_bowl_cavity(terrain, lobe1_xy, lobe2_xy, r1=4.4, r2=3.4, depth=1.50):
-    """Carve a figure-8 peanut cavity into base terrain under Pista de Skate so both lobes of the sunken bowl sit cleanly recessed!"""
-    me = terrain.data
+def repair_old_lake(terrain):
+    """Triangulate only the missing terrain inside the old lake boundary."""
+    bm = bmesh.new()
+    bm.from_mesh(terrain.data)
+    mw = terrain.matrix_world
+    rim = [e for e in bm.edges if e.is_boundary and
+           all(math.dist((mw @ v.co).xy, FIELD) < 26 for v in e.verts)]
+    if not rim:
+        raise ValueError("Missing old lake boundary")
+    result = bmesh.ops.triangle_fill(bm, edges=rim, use_beauty=True)
+    lawn = terrain.data.materials.find("Grama 2")
+    for face in result["geom"]:
+        if isinstance(face, bmesh.types.BMFace):
+            face.material_index = lawn
+            face.normal_update()
+            if face.normal.z < 0:
+                face.normal_flip()
+    if any(e.is_boundary for e in rim):
+        raise ValueError("Incomplete terrain at society")
+    # Refine long diagonals before grading. Keep the existing rim welded.
+    for _ in range(5):
+        edges = [e for e in bm.edges if e.calc_length() > 2.5 and
+                 math.dist((mw @ e.verts[0].co).xy, FIELD) < 26]
+        if not edges:
+            break
+        bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bm.to_mesh(terrain.data)
+    bm.free()
+    terrain.data.update()
+
+
+def peanut_lip_r(theta):
+    return (4.95 - .65*math.sin(theta)) * (1 - .44*abs(math.cos(theta))**2.7)
+
+
+def skate_distance(x,y):
+    u,v = rot2d(x-FIELD[0], y-FIELD[1], -FIELD_YAW)
+    u -= 14.5
+    v += 3.5
+    return math.hypot(u,v) - peanut_lip_r(math.atan2(v,u))
+
+
+def carve_skate_bowl_cavity(terrain):
+    # The transition is wholly inside the 2.05 m concrete apron.
+    bm = bmesh.new()
+    bm.from_mesh(terrain.data)
     mw = terrain.matrix_world
     inv = mw.inverted()
-    cx = (lobe1_xy[0] + lobe2_xy[0]) * 0.5
-    cy = (lobe1_xy[1] + lobe2_xy[1]) * 0.5
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    for _ in range(2):
-        bm.edges.ensure_lookup_table()
-        sub = []
-        for e in bm.edges:
-            p0 = mw @ e.verts[0].co
-            p1 = mw @ e.verts[1].co
-            mx, my = (p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5
-            if math.hypot(mx - cx, my - cy) <= 9.5 and (p1 - p0).length > 1.0:
-                sub.append(e)
-        if sub:
-            bmesh.ops.subdivide_edges(bm, edges=sub, cuts=1, use_grid_fill=True)
-            bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    bm.verts.ensure_lookup_table()
-    carved = 0
-    for v in bm.verts:
-        wp = mw @ v.co
-        d1 = math.hypot(wp.x - lobe1_xy[0], wp.y - lobe1_xy[1]) / r1
-        d2 = math.hypot(wp.x - lobe2_xy[0], wp.y - lobe2_xy[1]) / r2
-        d = min(d1, d2)
-        if d < 1.15:
-            t = max(0.0, min(1.0, (1.15 - d) / 0.35))
-            s = t * t * (3.0 - 2.0 * t)
-            wp.z -= depth * s
-            v.co = inv @ wp
-            carved += 1
-    bm.to_mesh(me)
+    for _ in range(4):
+        edges = [e for e in bm.edges if e.calc_length() > .48 and
+                 skate_distance(*(mw @ e.verts[0].co).xy) < 3]
+        if not edges:
+            break
+        bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    for vert in bm.verts:
+        w = mw @ vert.co
+        d = skate_distance(w.x,w.y)
+        if d < 1.45:
+            w.z -= 1.45 * min(1., (1.45-d)/.9)
+            vert.co = inv @ w
+    bm.to_mesh(terrain.data)
     bm.free()
-    me.update()
-    print(f"Carved figure-8 skate bowl cavity at ({cx:.1f}, {cy:.1f}) depth={depth:.2f}m ({carved} verts)")
+    terrain.data.update()
 
 
 def extract_tree_crowns_and_keep_trunks(trees_obj):
@@ -677,7 +751,7 @@ def extract_tree_crowns_and_keep_trunks(trees_obj):
     return crowns
 
 
-def prune_obstructing_trees(trees_obj, road_polylines, keep_clear_zones):
+def prune_obstructing_trees(trees_obj, road_polylines, keep_clear_zones, paving):
     """Remove any simplified tree components that stand inside roads, courts, Koi Lake, Riacho, or plazas!"""
     me = trees_obj.data
     mw = trees_obj.matrix_world
@@ -702,6 +776,8 @@ def prune_obstructing_trees(trees_obj, road_polylines, keep_clear_zones):
                         road_cells.add((gx + ox, gy + oy))
 
     def is_blocked(cx, cy):
+        if club_footprint(cx,cy) or paving.contains(cx, cy, .8):
+            return True
         if (int(round(cx / 2.0)), int(round(cy / 2.0))) in road_cells:
             return True
         for zx, zy, zr in keep_clear_zones:
@@ -803,62 +879,371 @@ def build_forte_do_golf_tower(gb, origin, width, length, yaw):
     gb.add_box(local_to_world(origin, yaw, 0, 0, H_TOP + 5.15), (W * 0.60, L * 0.38, 0.35), "Cobertura", yaw)
 
 
-def build_casa_clube(gb, clube_obj, apoio_obj, fdg_b, terrain_bvh):
-    origin, W, L, yaw = estimate_object_frame(clube_obj, terrain_bvh)
-    H = 5.4
-    gb.add_box(local_to_world(origin, yaw, 0, 0, H * 0.5 - 0.5), (W - 0.8, L - 0.8, H + 1.0), "Vidro Aquecido", yaw)
-    for sx in (-W * 0.46, W * 0.46):
-        for sy in (-L * 0.46, 0.0, L * 0.46):
-            gb.add_box(local_to_world(origin, yaw, sx, sy, H * 0.5 - 0.4), (1.35, 1.65, H + 0.8), "Clube", yaw)
-    gb.add_box(local_to_world(origin, yaw, 0, 0, H - 0.45), (W + 0.4, L + 0.4, 0.85), "Faixa Clube", yaw)
-    gb.add_box(local_to_world(origin, yaw, 0, 0, H + 0.38), (W + 3.0, L + 2.8, 0.78), "Clube", yaw)
-    gb.add_box(local_to_world(origin, yaw, 0, 0, H + 0.82), (W + 2.4, L + 2.2, 0.16), "Cobertura", yaw)
+CLUB_ORIGIN = (-30.5, 27., 21.10)
+CLUB_YAW = math.radians(-38)
 
-    a_orig, aW, aL, aYaw = estimate_object_frame(apoio_obj, terrain_bvh)
-    aH = 4.4
-    gb.add_box(local_to_world(a_orig, aYaw, 0, 0, aH * 0.5 - 0.5), (aW - 0.6, aL - 0.6, aH + 1.0), "Vidro", aYaw)
-    for sx in (-aW * 0.45, aW * 0.45):
-        for sy in (-aL * 0.45, aL * 0.45):
-            gb.add_box(local_to_world(a_orig, aYaw, sx, sy, aH * 0.5 - 0.4), (1.2, 1.2, aH + 0.8), "Clube", aYaw)
-    gb.add_box(local_to_world(a_orig, aYaw, 0, 0, aH - 0.38), (aW + 0.3, aL + 0.3, 0.7), "Faixa Clube", aYaw)
-    gb.add_box(local_to_world(a_orig, aYaw, 0, 0, aH + 0.32), (aW + 2.2, aL + 2.2, 0.65), "Clube", aYaw)
 
-    # Academia Externa Pergola at exact FDG_NOVO TPX_Buildings_34 (-20.5, 10.1)!
-    ac_xy = fdg_b.get("TPX_Buildings_34", (-20.5, 10.1))
-    loc, _, _, _ = terrain_bvh.ray_cast((ac_xy[0], ac_xy[1], 200.0), (0, 0, -1), 400.0)
-    ac_o = (ac_xy[0], ac_xy[1], loc.z if loc else 21.1)
-    pW, pL, pH = 7.4, 9.8, 3.1
-    gb.add_box(local_to_world(ac_o, yaw, 0, 0, 0.06), (pW, pL, 0.32), "Deck", yaw)
-    for sx in (-pW * 0.44, pW * 0.44):
-        for sy in (-pL * 0.42, 0.0, pL * 0.42):
-            gb.add_cylinder(local_to_world(ac_o, yaw, sx, sy, 0.15), 0.16, 0.16, pH, 8, "Madeira Escura")
-    for sx in (-pW * 0.44, pW * 0.44):
-        gb.add_box(local_to_world(ac_o, yaw, sx, 0, pH + 0.18), (0.22, pL + 0.8, 0.24), "Madeira Escura", yaw)
-    for i in range(12):
-        ry = -pL * 0.48 + i * (pL * 0.96 / 11.0)
-        gb.add_box(local_to_world(ac_o, yaw, 0, ry, pH + 0.38), (pW + 1.8, 0.12, 0.16), "Madeira Escura", yaw)
-    gb.add_box(local_to_world(ac_o, yaw, 0, -pL * 0.54, 0.55), (pW + 0.4, 0.85, 1.1), "Sebe", yaw)
-    gb.add_cylinder(local_to_world(ac_o, yaw, -pW * 0.32, pL * 0.25, 1.1), 0.20, 0.20, 1.25, 8, "Metal Escuro")
+def club_footprint(x,y):
+    u,v = rot2d(x-CLUB_ORIGIN[0], y-CLUB_ORIGIN[1], -CLUB_YAW)
+    return ((-1<u<15.5 and -30<v<-11) or (abs(u)<7.3 and -13.3<v<22.8) or
+            (-21.6<u<-6 and -14.6<v<17.8) or
+            (6<u<15.9 and 1.6<v<22.8) or (6<u<17.1 and -11.9<v<2.7))
 
-    # LARGE White Tensile Canvas Tent (Lona Branca) connected directly to Academia Externa (matches real photos & IMG_3520!)
-    gz_xy = (-23.6, 1.4)
-    loc_g, _, _, _ = terrain_bvh.ray_cast((gz_xy[0], gz_xy[1], 200.0), (0, 0, -1), 400.0)
-    gzo = (gz_xy[0], gz_xy[1], loc_g.z if loc_g else 21.15)
-    # Paved connecting walkway linking Academia Externa (-20.5, 10.1) directly into the Tensile Tent (-23.6, 1.4)!
-    conn_mid = ((ac_o[0] + gzo[0]) * 0.5, (ac_o[1] + gzo[1]) * 0.5, (ac_o[2] + gzo[2]) * 0.5 + 0.05)
-    conn_ang = math.atan2(gzo[1] - ac_o[1], gzo[0] - ac_o[0])
-    conn_len = math.hypot(gzo[0] - ac_o[0], gzo[1] - ac_o[1])
-    gb.add_box(conn_mid, (conn_len, 3.2, 0.24), "Piso", conn_ang)
+
+def grade_club(terrain):
+    # Match the pool deck on the south front and grade the descending
+    # north lawn gently up to the rear entrances of all three wings.
+    me = terrain.data
+    mw = terrain.matrix_world
+    inv = mw.inverted()
+    for vertex in me.vertices:
+        p = mw @ vertex.co
+        x,y = rot2d(p.x-CLUB_ORIGIN[0],p.y-CLUB_ORIGIN[1],-CLUB_YAW)
+        d = max(0,abs(x+2.7)-19.8,abs(y-9.8)-13.6)
+        if d < 7:
+            t = d/7
+            p.z += (21.0-p.z)*(1-t*t*(3-2*t))
+            vertex.co = inv @ p
+    # Carry the stone terrace right to the irregular adult pool lip.
+    # Reuse the deck triangles to keep the original opening and height.
+    stone = me.materials.find("Piso Placa")
+    if stone < 0:
+        stone = len(me.materials)
+        me.materials.append(get_or_create_blender_mat("Piso Placa"))
+    for f in me.polygons:
+        p = mw @ f.center
+        x,y = rot2d(p.x-CLUB_ORIGIN[0],p.y-CLUB_ORIGIN[1],-CLUB_YAW)
+        if -22 < x < 0 and -16 < y < 1 and me.materials[f.material_index].name.startswith("Grama"):
+            f.material_index = stone
+    me.update()
+
+
+def build_casa_clube(gb):
+    # Local +Y runs from the children's pool to the rear entrance.
+    # The west terrace and the long glazing face the adult pool.
+    def pt(x,y,z):
+        return local_to_world(CLUB_ORIGIN, CLUB_YAW, x,y,z)
+
+    def box(x,y,z,w,d,h,mat,turn=0,pitch=0):
+        gb.add_box(pt(x,y,z),(w,d,h),mat,CLUB_YAW+turn,pitch)
+
+    def post(x,y,z,r,h,mat):
+        gb.add_cylinder(pt(x,y,z),r,r,h,12,mat)
+
+    plaster, trim, glass = "Marfim", "Caixilho", "Vidro Clube"
+    timber, steel = "Freijo", "Metal Escuro"
+
+    # Independent slabs stop at the shared walls. No solid proxy volume.
+    for x,y,w,d in [(-4.9,0,2.2,17),(4.9,0,2.2,17),(0,-10.25,12,3.5),(0,14.75,12,12.5),
+                     (-12.9,9.5,13.8,14),(10.45,11.75,8.9,18.5)]:
+        box(x,y,-.32,w,d,.64,"Porcelanato")
+    # Recessed heated pool with a continuous low step around the water.
+    box(0,0,-.63,7.6,17,.18,"Borda piscina")
+    box(0,0,-.104,7.6,17,.012,"Piscina")
+    for k in (-1,1):
+        box(k*3.61,0,-.39,.38,17,.29,"Borda piscina")
+        box(0,k*8.31,-.39,6.84,.38,.29,"Borda piscina")
+        box(k*3.98,0,.015,.36,17.7,.03,"Borda piscina")
+        box(0,k*8.68,.015,7.6,.36,.03,"Borda piscina")
+    for x in (-1.25,1.25):
+        box(x,0,-.071,.055,16.9,.057,"Raia")
+        for i in range(17):
+            box(x,i-8,-.067,.069,.42,.069,"Boia")
+
+    def planks(x0,x1,y0,y1):
+        rng = random.Random(83)
+        rows = math.ceil((y1-y0)/.235)
+        depth = (y1-y0)/rows
+        box((x0+x1)/2,(y0+y1)/2,-.207,x1-x0,y1-y0,.37,"Madeira Escura")
+        for row in range(rows):
+            x = x0
+            while x < x1-.01:
+                w = min(x1-x, rng.uniform(.7,2) if x == x0 else rng.uniform(1.8,2.8))
+                box(x+w/2,y0+(row+.5)*depth,-.015,max(.002,w-.005),depth-.005,.03,
+                    rng.choice(("Deck Clube","Deck Claro","Deck Mel")))
+                x += w
+    planks(-21,-6,-4,2.5)
+    box(0,-13.38,-.19,13.5,2.76,.38,"Piso Placa")
+    box(0,21.95,-.19,7.5,1.9,.38,"Piso Placa")
+
+
+    # Children's pool. Follow the actual basin edges, including the
+    # narrower end facing the bridge, so the coping cannot span water.
+    basin = bpy.data.objects["Piscina menor"]
+    for face in basin.data.polygons:
+        corners = [basin.matrix_world @ basin.data.vertices[i].co for i in face.vertices]
+        if len(corners) != 4:
+            continue
+        a,b = sorted(corners,key=lambda p:p.z,reverse=True)[:2]
+        mid = (a+b)*.5
+        angle = math.atan2(b.y-a.y,b.x-a.x)
+        gb.add_box((mid.x,mid.y,21.015),((a-b).length+.09,.34,.085),"Borda piscina",angle)
+    planks(12.38,15,-26.6,-13.7)
+    planks(.15,15,-29.55,-26.6)
+    box(9.56,-14.55,-.19,5.62,1.7,.38,"Piso Placa")
+    # The gap between the two southern sections is the walk-through gate.
+    def railing(x,y,length,turn):
+        def piece(offset,z,width,depth,height,material=steel,outer=0):
+            dx,dy = rot2d(offset,outer,turn)
+            box(x+dx,y+dy,z,width,depth,height,material,turn)
+        for z in (.13,1.02):
+            piece(0,z,length,.055,.05)
+        count = math.ceil(length/.145)
+        for i in range(count+1):
+            w = .065 if i%12==0 or i==count else .022
+            piece(length*(i/count-.5),.5,w,w,1.09)
+        piece(0,.16,length,.42,.66,"Sebe",-.27)
+    railing(14.96,-21.6,15.9,math.pi/2)
+    railing(3,-29.5,5.7,0)
+    railing(11.58,-29.5,6.76,0)
+    for x in (5.51,8.54):
+        gb.add_cylinder(pt(x,-29,0),.16,.26,.51,10,"Granito")
+        for i in range(7):
+            a = i*math.tau/7
+            gb.add_icosphere(pt(x+.18*math.cos(a),-29+.18*math.sin(a),.61),
+                             .15,"Trepadeira",1,(1,1,1.65))
+    box(7.03,-30.8,-.17,2.33,2.5,.30,"Piso Placa")
+
+    def glazing(x,y,span,side=False,door=False,upper=False):
+        # Local X along facade, Y perpendicular. The central bay stays open.
+        def part(u,z,w,depth,h,mat):
+            if side:
+                box(x,y+u,z,depth,w,h,mat)
+            else:
+                box(x+u,y,z,w,depth,h,mat)
+        for k in (-1,1):
+            part(k*(span/2-.18),1.71,.36,.4,3.42,plaster)
+        part(0,3.12,span-.3,.32,.59,timber)
+        part(0,2.79,span-.32,.2,.07,steel)
+        part(0,3.48,span,.35,.16,plaster)
+        def windows(lo,hi,base,top):
+            bays = max(1,round((hi-lo)/1.32))
+            width = (hi-lo)/bays
+            part((lo+hi)/2,(base+top)/2,hi-lo,.042,top-base,glass)
+            for i in range(bays+1):
+                part(lo+i*width,(base+top)/2,.065,.113,top-base,trim)
+            for level in (base,top):
+                part((lo+hi)/2,level,hi-lo,.12,.07,trim)
+            if base < 1:
+                part((lo+hi)/2,1.12,hi-lo,.106,.06,trim)
+                part((lo+hi)/2,.082,hi-lo,.19,.164,plaster)
+        ext = span/2-.35
+        if door:
+            for lo,hi in ((-ext,-1.45),(1.45,ext)):
+                windows(lo,hi,.18,2.78)
+            for sign in (-1,1):
+                part(sign*1.46,1.4,.10,.18,2.8,trim)
+                part(sign*1.58,1.14,.048,.23,.44,steel)
+        else:
+            windows(-ext,ext,.18,2.78)
+        if upper:
+            windows(-ext,ext,3.58,4.33)
+
+    glazing(0,-11.72,12,upper=True)
+    for i in range(3):
+        box(0,-11.98,3.72+.21*i,11.46,.25,.066,trim)
+    for x in (-5.55,5.55):
+        box(x,-11.84,1.75,.89,.39,3.5,plaster)
+        for i in range(1,7):
+            box(x,-12.04,.48*i,.89,.012,.012,steel)
+    post(5.55,-12.16,.81,.108,.44,"Boia")
+    post(5.55,-12.16,1.25,.048,.09,steel)
+    box(5.51,-12.16,1.35,.22,.052,.033,steel)
+    box(5.55,-12.265,1.08,.13,.01,.103,trim)
+    glazing(-5.85,-4.5,14.45,side=True,door=True,upper=True)
+    glazing(5.85,-4.5,14.45,side=True,door=True,upper=True)
+    glazing(-12.85,2.7,13.75,door=True)
+    # Recessed gym entrance and two windows above a stone sill.
+    box(10.45,2.68,3.11,8.9,.39,.63,timber)
+    for x,w in [(6.23,.46),(9.38,.65),(12.52,.73),(14.66,.48)]:
+        box(x,2.68,1.39,w,.35,2.78,plaster)
+        for i in range(1,7):
+            box(x,2.496,i*.4,w,.019,.012,"Junta")
+    for x,w in [(10.93,2.46),(13.65,1.54)]:
+        box(x,2.7,.305,w,.26,.61,"Borda piscina")
+        box(x,2.7,1.68,w,.055,2.13,glass)
+        for k in range(4):
+            box(x+w*(k/3-.5),2.7,1.68,.065,.12,2.18,trim)
+        for z in (.62,2.76):
+            box(x,2.7,z,w,.14,.068,trim)
+    for k in (-1,1):
+        x = 7.76+k*1.25
+        box(x,2.06,1.37,.052,1.21,2.61,glass)
+        for y in (1.45,2.67):
+            box(x,y,1.37,.085,.074,2.73,trim)
+        for z in (.062,2.69):
+            box(x,2.06,z,.084,1.23,.09,trim)
+        box(x-.09*k,1.63,1.17,.05,.055,.43,trim)
+    box(7.76,1.88,.016,2.38,1.41,.032,steel)
+    glazing(-19.55,9.6,13.65,side=True)
+    glazing(-12.8,16.28,13.8)
+    glazing(14.67,11.78,18.25,side=True,door=True)
+    glazing(4.4,20.79,20.9,door=True)
+    box(-5.85,18.6,1.84,.3,4.64,3.68,plaster)
+
+    # Sloping walls close each gable up to the underside of the roof.
+    def spandrel(x,ya,yb,bottom,za,zb,material=plaster):
+        verts = [gb.bm.verts.new(pt(x+dx,y,z)) for dx in (-.105,.105)
+                 for y,z in ((ya,bottom),(yb,bottom),(yb,zb),(ya,za))]
+        for face in [(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)]:
+            gb.bm.faces.new([verts[i] for i in face]).material_index=gb.mat(material)
+
+    def roof(left,right,profile):
+        cx = (left+right)/2
+        for (ya,za),(yb,zb) in zip(profile,profile[1:]):
+            slope = math.atan2(zb-za,yb-ya)
+            length = math.hypot(yb-ya,zb-za)
+            y,z = (ya+yb)/2,(za+zb)/2
+            box(cx,y,z,right-left,length,.20,plaster,pitch=slope)
+            box(cx,y,z+.14,right-left-.20,length,.10,"Telha Clube",pitch=slope)
+            for x in (left,right):
+                box(x,y,z-.025,.19,length+.04,.45,trim,pitch=slope)
+            for i in range(1,math.ceil((yb-ya)/4)):
+                t = i/math.ceil((yb-ya)/4)
+                box(cx,ya+t*(yb-ya),za+t*(zb-za)+.216,right-left,.082,.072,trim)
+        for y,z in (profile[0],profile[-1]):
+            box(cx,y,z-.04,right-left+.16,.19,.47,trim)
+        y,z=profile[1]
+        box(cx,y,z+.2,right-left,.25,.15,trim)
+
+    # Three roof heights and the short rear return follow the aerial photo.
+    roof(-6.8,6.8,[(-12.8,4.68),(8.9,7.02),(15.5,5.78)])
+    roof(-20.25,-6.,[(2.,3.75),(12.,4.94),(17.,3.76)])
+    roof(6.,15.38,[(1.98,3.75),(12.,5.13),(21.55,3.82)])
+    roof(-6.,6.,[(15.05,4.93),(15.65,5.02),(21.55,3.82)])
+    for side in (-5.85,5.85):
+        spandrel(side,-11.75,2.7,4.33,4.78,6.35,glass)
+        for k in range(12):
+            y = -11.72+1.31*k
+            height = .46+.141*k
+            box(side,y,4.32+height/2,.26,.078,height,trim)
+        for y in (-7.79,-2.55):
+            box(side,y,2.78,.37,.34,5.56,plaster)
+        for k in range(12):
+            box(side,.04,3.63+k*.063,.25,3.6,.03,"Marfim")
+        spandrel(side,2.7,8.9,3.48,6.35,7.)
+        spandrel(side,8.9,15.4,3.48,7.,5.78)
+    for x in (-19.55,14.67):
+        west = x<0
+        peak = 4.91 if west else 5.1
+        spandrel(x,2.65,12.,3.54,3.82,peak)
+        spandrel(x,12.,16.32 if west else 20.88,3.54,peak,3.91)
+    spandrel(-5.85,15.35,20.85,3.62,4.94,3.9)
+    for x,y,w,z,top in [(0,-11.72,12,4.33,4.76),(-12.8,2.7,13.8,3.55,3.8),
+                         (10.38,2.7,8.75,3.55,3.8),(-12.8,16.28,13.8,3.55,3.9),
+                         (4.4,20.79,20.9,3.55,3.91),(0,15.3,12,4.86,5.81)]:
+        box(x,y,(z+top)/2,w,.2,top-z,plaster)
+    for x in (-5.8,5.8):
+        for y in (2.8,8.8,15.28):
+            box(x,y,1.8,.47,.49,3.6,plaster)
+    for y in (-8,-2,4,10,14):
+        z = 4.35 + min(y+12,20)*.096
+        if y>9: z -= (y-9)*.22
+        box(0,y,z,11.8,.16,.21,trim)
+        for x in (-3.4,3.4):
+            post(x,y,3.23,.018,z-3.23,steel)
+            gb.add_cylinder(pt(x,y,3.12),.29,.10,.19,12,steel)
+            post(x,y,3.10,.23,.03,"Luz Quente")
+
+    # White brise-soleil frames cast a rhythm of bays along the terrace.
+    def canopy(x,y,w,d,h,steps):
+        for side in (-1,1):
+            box(x,y+side*d/2,h,w,.16,.24,trim)
+            box(x+side*w/2,y,h,.16,d,.24,trim)
+        for i in range(1,steps):
+            box(x+w*(i/steps-.5),y,h,.105,d,.15,trim)
+        for u in (x-w/2+.24,x+w/2-.24):
+            box(u,y-d/2+.18,h/2,.34,.34,h,plaster)
+    canopy(-13.14,.94,14.1,2.38,3.49,17)
+    canopy(-13.14,17.97,14.1,2.45,3.58,17)
+    canopy(12.85,22.85,5.15,2.84,3.48,7)
+    # Furnished social wing and a clear through route between doorways.
+    box(-15.6,14.95,1.35,6.25,.48,2.7,timber)
+    box(-15.6,12.9,.49,5.8,.77,.98,timber)
+    box(-15.6,12.9,1.04,6.08,.95,.12,"Borda piscina")
+    for z in (1.35,1.98,2.56):
+        box(-15.6,14.52,z,5.8,.42,.072,trim)
+    for x in (-17.6,-16.3,-15.,-13.7):
+        post(x,11.89,.02,.059,.63,steel)
+        post(x,11.89,.64,.25,.092,timber)
+    def cafe(x,y):
+        post(x,y,.025,.29,.05,steel)
+        post(x,y,.06,.055,.64,steel)
+        post(x,y,.70,.53,.075,steel)
+        for k in (-1,1):
+            box(x+k*.83,y,.44,.45,.50,.08,"Trama")
+            box(x+k*1.03,y,.73,.055,.49,.55,"Trama")
+            for dx in (-.17,.17):
+                for dy in (-.2,.2):
+                    box(x+k*.83+dx,y+dy,.21,.038,.038,.42,steel)
+    for x,y in [(-17.9,5.1),(-14.6,8.8),(-9.3,5.2),(-17.6,.95),(-8.6,1.0),
+                (9.7,16.2),(10.3,12.8),(0,11.6),(-3.3,16.5)]:
+        cafe(x,y)
+
+    # White reclining slatted loungers facing the main pool.
+    for x in (-19.4,-18.36,-17.32,-16.28,-15.24,-14.2,-11.08,-10.04,-9.0):
+        for offset in (-.307,.307):
+            box(x+offset,-2.8,.34,.06,1.78,.082,trim)
+            for y in (-3.48,-2.16):
+                box(x+offset,y,.16,.064,.08,.32,trim)
+        for i in range(9):
+            box(x,-3.58+i*.14,.39,.65,.116,.055,trim)
+        for i in range(6):
+            box(x,-2.4+i*.098,.43+i*.094,.65,.116,.058,trim,pitch=.765)
+        for offset in (-.297,.297):
+            box(x+offset,-2.13,.62,.054,.84,.068,trim,pitch=.765)
+
+    # Fitness wing, behind the glazed bays next to the outdoor pergola.
+    for x in (9.5,10.95,12.4,13.85):
+        box(x,6.1,.17,.94,2.02,.30,steel)
+        box(x,6.1,.33,.72,1.92,.04,"Trama")
+        for sign in (-1,1):
+            box(x+sign*.398,5.33,.8,.066,.09,1.2,trim,pitch=-.15)
+            box(x+sign*.398,5.77,1.05,.065,.81,.075,steel)
+        box(x,5.25,1.43,.87,.31,.09,steel,pitch=.34)
+    for x,y in [(-18.99,2.14),(-14.86,2.14),(-10.84,2.14),(-6.36,-7.3),(-6.36,-1.7),(2.35,21.42),(6.45,21.42)]:
+        gb.add_cylinder(pt(x,y,0),.22,.32,.68,10,"Trama")
+        for i in range(8):
+            a = i*math.pi/4
+            box(x+.16*math.sin(a),y-.16*math.cos(a),.94,.084,.038,.77,"Folha Palmeira",a,.48)
+
+    # The open exercise deck shares the club axes and gym threshold.
+    planks(6.,16.7,-10.1,2.5)
+    box(10.5,1.37,3.53,9.44,2.78,.26,trim)
+    box(10.5,.18,3.38,9.44,.18,.25,plaster)
+    for x in (9.18,16.3):
+        for y in (-9.68,-4.67,.43):
+            post(x,y,0,.115,3.16,"Madeira Escura")
+        box(x,-4.61,3.1,.154,11.69,.18,"Madeira Escura")
+    for i in range(18):
+        box(12.76,-10.05+i*.65,3.23,9.12,.078,.085,"Madeira Escura")
+    box(14.99,1.95,2.78,.09,1.45,.105,steel)
+    post(14.99,1.32,1.99,.018,.8,steel)
+    post(14.99,1.32,.61,.235,1.41,"Trama")
+    for y in (-7.84,-1.75):
+        box(16.74,y,.48,.49,4.02,.98,"Sebe")
+    for y in (-8.62,-1.78):
+        box(6.69,y,.105,1.25,2.88,.21,"Terra")
+        for k in range(5):
+            gb.add_icosphere(pt(6.7,y-1.08+k*.54,.43),.36,"Trepadeira",2,(1.22,1,.94))
+    for x in (7.83,12.2):
+        box(x,-10.24,.45,4.22,.5,.91,"Sebe")
+    # Low path and opening towards the tensile tent.
+    gzo = (*TENT, CLUB_ORIGIN[2])
+    start = pt(15.43,-10.1,0)
+    direction = math.atan2(gzo[1]-start[1],gzo[0]-start[0])
+    length = math.dist(start,gzo)-4.8
+    gb.add_box(local_to_world(start,direction,length/2,0,-.065),(length+.35,1.68,.18),"Deck",direction)
 
     # Large R=5.5m octagonal stone/wood platform + continuous octagonal dark-wood perimeter bench on concrete supports!
     R_TENT = 5.45
-    gb.add_cylinder((gzo[0], gzo[1], gzo[2] - 0.14), R_TENT + 0.45, R_TENT + 0.45, 0.28, 8, "Piso")
+    gb.add_cylinder((gzo[0], gzo[1], gzo[2] - 0.23), R_TENT + 0.45, R_TENT + 0.45, 0.33, 8, "Piso")
     gb.add_cylinder((gzo[0], gzo[1], gzo[2] + 0.10), R_TENT - 0.05, R_TENT - 0.05, 0.10, 8, "Deck")
     for i in range(8):
         a0 = i * (math.pi / 4.0)
         a1 = (i + 1) * (math.pi / 4.0)
         # Leave entry opening on side facing Academia Externa (i == 1)
-        if i != 1:
+        if i not in (1, 2):
             p0x, p0y = gzo[0] + math.cos(a0) * (R_TENT - 0.45), gzo[1] + math.sin(a0) * (R_TENT - 0.45)
             p1x, p1y = gzo[0] + math.cos(a1) * (R_TENT - 0.45), gzo[1] + math.sin(a1) * (R_TENT - 0.45)
             seg_b = math.hypot(p1x - p0x, p1y - p0y)
@@ -912,6 +1297,25 @@ def build_pool_resort_details(gb, terrain_bvh):
       2) Authentic Hawaiian Poolside Wet-Bar (Quiosque de Piaçava Escura) with single central timber post,
          chest-deep sunken pit with descending stone steps, curved black granite bar counter & submerged pool stools!
     """
+    # Both source basins are open underneath. Reuse the triangulated
+    # surface outline for a solid bed, preserving every concave corner.
+    for name,depth in (("Piscina menor",.55),("Piscina principal",1.15)):
+        basin = bpy.data.objects[name]
+        for face in basin.data.polygons:
+            if basin.data.materials[face.material_index].name != "Piscina":
+                continue
+            floor = []
+            for i in face.vertices:
+                p = basin.matrix_world @ basin.data.vertices[i].co
+                floor.append(gb.bm.verts.new((p.x,p.y,p.z-depth)))
+            # Give each triangle thickness so Blender's normal repair
+            # cannot flip an isolated floor away from downward casts.
+            bed = gb.mat("Borda piscina")
+            under = [gb.bm.verts.new((v.co.x,v.co.y,v.co.z-.08)) for v in floor]
+            gb.bm.faces.new(floor).material_index = bed
+            gb.bm.faces.new(under[::-1]).material_index = bed
+            for i in range(len(floor)):
+                gb.bm.faces.new((floor[i],floor[i-1],under[i-1],under[i])).material_index = bed
     div_center = (-49.0, 8.5, 20.98)
     chan_yaw = math.radians(-9.5)   # direction from Adulta (-52,9) to Infantil (-46,8)
     bridge_yaw = chan_yaw + math.pi * 0.5  # crosses PERPENDICULAR over the solid divide separating both pools!
@@ -1019,7 +1423,7 @@ def build_pool_resort_details(gb, terrain_bvh):
     gb.add_cylinder((rc[0], rc[1], rc[2] + 1.10), 1.60, 0.14, 0.95, 14, "Palha Escura")  # pointed Hawaiian peak
 
     # 4. Poolside umbrellas & sun loungers around the wooden deck
-    for ux, uy in [(-72.0, 26.0), (-68.0, 6.0), (-43.0, 29.0), (-36.5, 17.5)]:
+    for ux, uy in [(-72.0, 26.0), (-68.0, 6.0)]:
         loc, _, _, _ = terrain_bvh.ray_cast((ux, uy, 200.0), (0, 0, -1), 400.0)
         uz = loc.z if loc else 21.0
         gb.add_cylinder((ux, uy, uz), 0.06, 0.06, 2.3, 6, "Metal Branco")
@@ -1028,112 +1432,208 @@ def build_pool_resort_details(gb, terrain_bvh):
         gb.add_box((ux - 0.9, uy, uz + 0.25), (0.75, 1.9, 0.16), "Fachada Branca", 0.4)
 
 
-# Exact winding Riacho path shared between stream builder & stone-walkway culvert crossings
+# The channel crosses paths 2 and 25 transversely, then winds between
+# the south fence and the promenade. Cross path 25 again before the pool.
 STREAM_PTS = [
-    (-28.2, -37.8), (-23.8, -40.8), (-18.5, -43.8), (-13.0, -46.2),
-    (-7.5, -49.8),  (-2.0, -53.2),  (4.0, -56.4),   (10.5, -58.8),
-    (17.0, -61.2),  (23.8, -62.8),  (30.5, -64.4),  (37.5, -64.8),
-    (43.5, -64.8),  (46.2, -64.6),
+    (-25.65,-39.46), (-22,-41.7), (-17,-43.2), (-12,-48.3),
+    (-8,-50.3), (-3,-50.4), (2,-51.5), (7,-55.1), (11,-55.9),
+    (16,-55.5), (20,-56.8), (25,-58.5), (30,-58.1), (35,-56.4),
+    (37.8,-57.1), (39.4,-59.7), (39.6,-63), (39.6,-66.3),
+    (39.6,-69.5), (39.6,-72.8)
 ]
 
 
-def build_real_koi_lake_stream_and_quiosque(gb, fdg_b, terrain_bvh):
-    """Build the TRUE Forte do Golf Koi Pond + Winding Stream (Riacho) + Red-Brick Quiosque:
-      - 100% continuous water connection (open stone-rim mouths at BOTH Koi Pond and western rock pool!)
-      - NO wooden bridge (the pedra portuguesa walkway crosses cleanly over the stream!)
-      - Shallow crystal water (no waist-deep sinking!)
-    """
-    # 1. Main Organic Koi Pond inside the NW half of the central oval loop!
-    pond_xy = (-31.5, -35.5)
-    loc_p, _, _, _ = terrain_bvh.ray_cast((pond_xy[0], pond_xy[1], 200.0), (0, 0, -1), 400.0)
-    pz = (loc_p.z if loc_p else 21.5) + 0.08
+def stream_sections(bvh):
+    # Sample a Catmull-Rom centreline with variable width and a rounded end.
+    samples = []
+    pts = [STREAM_PTS[0], *STREAM_PTS, STREAM_PTS[-1]]
+    for a,b,c,d in zip(pts,pts[1:],pts[2:],pts[3:]):
+        count = math.ceil(math.dist(b,c)/.31)
+        for i in range(count):
+            t = i/count
+            x,y = [.5*(2*q+(r-p)*t+(2*p-5*q+4*r-s)*t*t+
+                       (-p+3*q-3*r+s)*t**3) for p,q,r,s in zip(a,b,c,d)]
+            width = 1.12 + .12*math.sin(x*.63) + .08*math.sin(x*.24)
+            # The terminal pool is on the southern lawn beyond the walk.
+            if y < -66.3:
+                width = max(width if y > -69.5 else 0,
+                            2.58*math.sqrt(max(0,1-((y+69.5)/3.3)**2)))
+            hit = bvh.ray_cast((x,y,200),(0,0,-1))[0]
+            z = 21.58 if x < -24 else hit.z+.025
+            if y < -59:
+                # Lower the channel through the crossing, then blend into
+                # a single horizontal water plane for the rounded pool.
+                z -= .08*max(0.,1-abs(y+63)/4)
+                z += (23.94-z)*max(0.,min(1.,(-y-64.8)/2.4))
+            samples.append((x,y,z,width))
+    samples.append((*STREAM_PTS[-1],23.94,.04))
+    return samples
 
-    m_water = gb.mat("Lago")
-    m_stone = gb.mat("Pedra")
-    segs = 32
-    ring_in, ring_out = [], []
-    rx_base, ry_base = 7.4, 5.0
-    yaw_pond = math.radians(-32.0)
-    # Direction from Koi Pond center toward Riacho exit (-23.8, -40.8)
-    exit_ang = math.atan2(-40.8 - pond_xy[1], -23.8 - pond_xy[0])
-    ring_world_angs = []
-    for i in range(segs):
-        a = i * (2.0 * math.pi / segs)
-        pinch = 1.0 + 0.14 * math.sin(a * 2.0 + 0.4) - 0.10 * math.cos(a * 3.0)
-        lx, ly = math.cos(a) * rx_base * pinch, math.sin(a) * ry_base * pinch
-        wx, wy = local_to_world((pond_xy[0], pond_xy[1], pz), yaw_pond, lx, ly, 0.0)[:2]
-        ox, oy = local_to_world((pond_xy[0], pond_xy[1], pz), yaw_pond, lx * 1.14, ly * 1.14, 0.0)[:2]
-        ring_world_angs.append(math.atan2(wy - pond_xy[1], wx - pond_xy[0]))
-        ring_in.append(gb.bm.verts.new((wx, wy, pz + 0.04)))
-        ring_out.append(gb.bm.verts.new((ox, oy, pz + 0.14)))
-    center_v = gb.bm.verts.new((pond_xy[0], pond_xy[1], pz + 0.04))
-    for i in range(segs):
-        j = (i + 1) % segs
-        try:
-            f = gb.bm.faces.new((center_v, ring_in[i], ring_in[j]))
-            f.material_index = m_water
-            # Leave WIDE OPEN MOUTH where Riacho connects so ZERO stone divider cuts across the water!
-            ang_diff = abs(((ring_world_angs[i] - exit_ang + math.pi) % (2.0 * math.pi)) - math.pi)
-            if ang_diff > math.radians(24.0):
-                fr = gb.bm.faces.new((ring_in[i], ring_out[i], ring_out[j], ring_in[j]))
-                fr.material_index = m_stone
-        except ValueError:
-            pass
 
-    # River pebble boulders clustered naturally around the Koi Pond edge (skipping the open Riacho mouth!)
-    rng = random.Random(42)
-    for i in range(28):
-        a = i * (2.0 * math.pi / 28.0)
-        pinch = 1.0 + 0.14 * math.sin(a * 2.0 + 0.4) - 0.10 * math.cos(a * 3.0)
-        lx, ly = math.cos(a) * rx_base * pinch * 1.06, math.sin(a) * ry_base * pinch * 1.06
-        bx, by = local_to_world((pond_xy[0], pond_xy[1], pz), yaw_pond, lx, ly, 0.0)[:2]
-        b_ang = math.atan2(by - pond_xy[1], bx - pond_xy[0])
-        if abs(((b_ang - exit_ang + math.pi) % (2.0 * math.pi)) - math.pi) < math.radians(28.0):
+def carve_stream(terrain, sections, paving):
+    # Grade the channel and banks. Keep the existing walkable surface
+    # at each crossing so both physics engines see solid ground there.
+    tree = mathutils.kdtree.KDTree(len(sections))
+    for i,(x,y,z,w) in enumerate(sections):
+        tree.insert((x,y,0),i)
+    tree.balance()
+    def nearest(point):
+        _,idx,_ = tree.find((point.x,point.y,0))
+        x,y,z,w = sections[idx]
+        return math.hypot(point.x-x,point.y-y)-w, z
+
+    me = terrain.data
+    mw = terrain.matrix_world
+    inv = mw.inverted()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    # Split longest edges first and connect every midpoint to the opposite
+    # vertex. Generic ngon triangulation may skip collinear bank samples.
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    for _ in range(7):
+        edges = [e for e in bm.edges if e.calc_length() > .45 and
+                 nearest(mw @ ((e.verts[0].co + e.verts[1].co)*.5))[0] < 2.8]
+        if not edges:
+            break
+        for e in sorted(edges,key=lambda edge: edge.calc_length(),reverse=True):
+            opposite = [(face,next(v for v in face.verts if v not in e.verts))
+                        for face in e.link_faces]
+            _,mid = bmesh.utils.edge_split(e,e.verts[0],.5)
+            for face,v in opposite:
+                bmesh.utils.face_split(face,mid,v)
+    for v in bm.verts:
+        p = mw @ v.co
+        dist,z = nearest(p)
+        if dist > .85 or p.x < -25.9 or paving.contains(p.x,p.y,-.32):
             continue
-        gb.add_icosphere((bx, by, pz + 0.16), rng.uniform(0.22, 0.42), "Pedra", 1, (1.25, 1.0, 0.60))
+        bank = z-.34+.37*min(1,max(0,(dist+.71)/.81))
+        t = max(0,min(1,(dist-.1)/.75))
+        p.z = bank*(1-t)+p.z*t
+        v.co = inv @ p
+    bed = me.materials.find("Leito")
+    for face in bm.faces:
+        p = mw @ face.calc_center_median()
+        if nearest(p)[0] < .1 and not paving.contains(p.x,p.y,-.32):
+            face.material_index = bed
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
 
-    # Two cantilevered wooden viewing decks on opposite rims of the Koi Pond
-    gb.add_box(local_to_world((pond_xy[0], pond_xy[1], pz), yaw_pond, -rx_base * 0.92, 0.0, 0.24), (2.8, 4.2, 0.24), "Deck", yaw_pond)
-    gb.add_box(local_to_world((pond_xy[0], pond_xy[1], pz), yaw_pond,  0.0, ry_base * 0.92, 0.24), (4.0, 2.4, 0.24), "Deck", yaw_pond)
 
-    # Central glowing stone fountain nozzle
-    gb.add_cylinder((pond_xy[0], pond_xy[1], pz - 0.12), 0.72, 0.48, 0.36, 10, "Pedra")
-    gb.add_cylinder((pond_xy[0], pond_xy[1], pz + 0.22), 0.30, 0.20, 0.12, 10, "Luz Fonte")
+def build_stream(gb, sections, paving):
+    rng = random.Random(310)
+    rows = []
+    banks = []
+    water_zones = []
+    for i,(x,y,z,width) in enumerate(sections):
+        ax,ay = sections[max(i-1,0)][:2]
+        bx,by = sections[min(i+1,len(sections)-1)][:2]
+        length = math.hypot(bx-ax,by-ay)
+        nx,ny = (ay-by)/length,(bx-ax)/length
+        row = []
+        for side in (1,-1):
+            u,v = x+nx*side*width,y+ny*side*width
+            row.append(gb.bm.verts.new((u,v,z)))
+            if i >= 2 and not paving.contains(u,v,.61):
+                banks.append((u,v,z,side*nx,side*ny))
+        rows.append(row)
+        if i%2 == 0 and width > .4 and not paving.contains(x,y,width):
+            water_zones.append(dict(name="Riacho",x=round(x,3),z=round(y,3),y=round(z-20,3),
+                                    rx=round(width,3),rz=round(width,3),depth=.35))
+    for a,b in zip(rows,rows[1:]):
+        gb.bm.faces.new((a[0],a[1],b[1],b[0])).material_index = gb.mat("Lago")
+    for i,(x,y,z,nx,ny) in enumerate(banks):
+        r = rng.uniform(.17,.34)
+        offset = rng.uniform(-.065,.07)
+        gb.add_icosphere((x+nx*offset,y+ny*offset,z-.024),r,
+                         rng.choice(("Granito","Seixo")),2 if r>.235 else 1,(1.17,1,.72))
+        if i%3 == 0:
+            gb.add_icosphere((x-nx*.29,y-ny*.29,z-.13),.105,"Seixo",1,(1.25,1,.73))
+        if rng.random() < .055:
+            for j in range(3):
+                off = .53+j*.165
+                gb.add_cylinder((x-nx*off,y-ny*off,z+.012+j*.002),.122,.12,.006,12,"Ninfeia")
+    return water_zones
 
-    # Colorful swimming Koi fish inside the Koi Pond!
-    for kx, ky, ka, km in [
-        (-33.5, -34.0, 0.4, "Koi Laranja"), (-30.0, -36.8, 1.4, "Koi Ouro"),
-        (-28.5, -34.2, -0.7, "Koi Laranja"), (-34.2, -37.5, 2.1, "Koi Ouro"),
-        (-31.8, -32.8, -1.9, "Koi Laranja"), (-29.2, -37.5, 0.8, "Koi Ouro"),
-    ]:
-        gb.add_box((kx, ky, pz + 0.06), (0.20, 0.62, 0.06), km, ka)
 
-    # 2. Winding Stone-Edged Stream (Riacho) flowing continuously from INSIDE Koi Pond -> under pedra portuguesa walkway -> INSIDE western rock pool!
-    gb.add_ribbon(STREAM_PTS, 2.3, terrain_bvh, "Lago", lift_z=0.05, curb_mat="Pedra", curb_w=0.45)
+def bank_radius(a):
+    return 1 + .07*math.sin(2*a+.4) - .055*math.cos(3*a)
 
-    # Terminal western rock pool cleanly in the lawn pocket (OPEN MOUTH facing incoming Riacho — zero stone divider!)
-    ep = STREAM_PTS[-1]
-    loc_e, _, _, _ = terrain_bvh.ray_cast((ep[0], ep[1], 200.0), (0, 0, -1), 400.0)
-    ez = (loc_e.z if loc_e else 22.8) + 0.06
-    in_ang = math.atan2(STREAM_PTS[-3][1] - ep[1], STREAM_PTS[-3][0] - ep[0])
-    w_in, w_out = [], []
-    w_segs = 20
-    for i in range(w_segs):
-        a = i * (2.0 * math.pi / w_segs)
-        w_in.append(gb.bm.verts.new((ep[0] + math.cos(a) * 2.6, ep[1] + math.sin(a) * 2.6, ez + 0.03)))
-        w_out.append(gb.bm.verts.new((ep[0] + math.cos(a) * 3.25, ep[1] + math.sin(a) * 3.25, ez + 0.12)))
-    w_ctr = gb.bm.verts.new((ep[0], ep[1], ez + 0.03))
-    for i in range(w_segs):
-        j = (i + 1) % w_segs
-        a = i * (2.0 * math.pi / w_segs)
-        try:
-            f = gb.bm.faces.new((w_ctr, w_in[i], w_in[j]))
-            f.material_index = m_water
-            if abs(((a - in_ang + math.pi) % (2.0 * math.pi)) - math.pi) > math.radians(36.0):
-                fr = gb.bm.faces.new((w_in[i], w_out[i], w_out[j], w_in[j]))
-                fr.material_index = m_stone
-        except ValueError:
-            pass
+
+def carve_pond(terrain):
+    me = terrain.data
+    mw = terrain.matrix_world
+    inv = mw.inverted()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    near = [e for e in bm.edges if math.dist((mw @ e.verts[0].co).xy, POND) < 10 and e.calc_length() > .55]
+    if near:
+        bmesh.ops.subdivide_edges(bm, edges=near, cuts=3, use_grid_fill=True)
+    for v in bm.verts:
+        w = mw @ v.co
+        x,y = rot2d(w.x-POND[0], w.y-POND[1], -POND_ANGLE)
+        u,vv = x/7.4, y/5
+        r = math.hypot(u,vv)/bank_radius(math.atan2(vv,u))
+        if r < 1.05:
+            t = min(1,max(0,(r-.55)/.5))
+            w.z = 21.12 + .41*t*t*(3-2*t)
+            v.co = inv @ w
+    bed = len(me.materials)
+    me.materials.append(get_or_create_blender_mat("Leito"))
+    for face in bm.faces:
+        w = mw @ face.calc_center_median()
+        x,y = rot2d(w.x-POND[0], w.y-POND[1], -POND_ANGLE)
+        if math.hypot(x/7.4,y/5) < bank_radius(math.atan2(y/5,x/7.4)):
+            face.material_index = bed
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+
+
+def build_real_koi_lake_stream_and_quiosque(gb, fdg_b, terrain_bvh):
+    pz = 21.58
+    rng = random.Random(42)
+    m_water = gb.mat("Lago")
+    def point(x,y,z):
+        return local_to_world((*POND,pz), POND_ANGLE, x,y,z)
+
+    rim = []
+    for i in range(144):
+        a = math.tau*i/144
+        x,y = 7.4*math.cos(a)*bank_radius(a), 5*math.sin(a)*bank_radius(a)
+        rim.append(point(x,y,0))
+        if x > 0 and abs(y+.28) < 1.24:
+            continue
+        for offset in (rng.uniform(.935,.982),rng.uniform(1.005,1.063)):
+            r = rng.uniform(.125,.235) if offset < 1 else rng.uniform(.155,.461)
+            gb.add_icosphere(point(x*offset,y*offset,rng.uniform(-.105,-.025)),r,
+                             rng.choice(["Seixo","Granito"]),2,(rng.uniform(.96,1.4),1,rng.uniform(.56,.91)))
+        for j in range(3):
+            k = rng.uniform(.68,1.1)
+            sx,sy,_ = point(x*k+rng.uniform(-.15,.15),y*k,0)
+            hit = terrain_bvh.ray_cast((sx,sy,200),(0,0,-1))[0]
+            if hit:
+                gb.add_icosphere(hit,rng.uniform(.065,.16),"Seixo",1,(1.35,1,.7))
+    center = gb.bm.verts.new((*POND,pz))
+    rim = [gb.bm.verts.new(v) for v in rim]
+    for a,b in zip(rim,rim[1:]+rim[:1]):
+        gb.bm.faces.new((center,a,b)).material_index = m_water
+
+    # Planked platforms with recessed joists and submerged supports.
+    for x,y,w,n in [(-7,0,3,21),(0,4.65,3.9,13)]:
+        for side in (-1,1):
+            gb.add_box(point(x+side*w*.38,y,.176),(.13,n*.19,.15),"Madeira Escura",POND_ANGLE)
+            for end in (-1,1):
+                gb.add_cylinder(point(x+side*w*.38,y+end*n*.075,-.48),.105,.105,.64,10,"Madeira Escura")
+        for k in range(n):
+            gb.add_box(point(x,y+(k-(n-1)*.5)*.19,.285),(w,.181,.07),"Deck",POND_ANGLE)
+    for k in range(10):
+        a = math.tau*k/10
+        gb.add_icosphere(point(.43*math.cos(a),.43*math.sin(a),.015),rng.uniform(.21,.35),"Granito",2,(1,1,.8))
+    gb.add_cylinder((*POND,pz-.24),.42,.22,.42,16,"Granito")
+    for x,y in [(-3.5,-2.8),(3.5,2.45),(1,-3.85)]:
+        for k in range(9):
+            gb.add_cylinder(point(x+rng.uniform(-.64,.64),y+rng.uniform(-.52,.52),.012+k*.0015),.135,.131,.006,14,"Ninfeia")
 
     # 3. Iconic Red-Brick Quiosque at EXACT FDG_NOVO TPX_Buildings_36 (-22.4, -30.3)!
     qx, qy = fdg_b.get("TPX_Buildings_36", (-22.4, -30.3))
@@ -1157,12 +1657,12 @@ def build_real_koi_lake_stream_and_quiosque(gb, fdg_b, terrain_bvh):
         gb.add_box((bx, by, qo[2] + 0.46), (0.58, 1.80, 0.10), "Madeira Escura", ba)
         gb.add_box((bx - math.cos(ba) * 0.25, by - math.sin(ba) * 0.25, qo[2] + 0.82), (0.10, 1.80, 0.52), "Madeira Escura", ba)
 
-    return (pond_xy[0], pond_xy[1], pz + 0.32), pz
+    return (*POND, pz + .18), pz
 
 
 def build_sports_courts_separated(gb, fdg_b, terrain_bvh):
     """Build all 3 sports areas in their EXACT real-world separated zones (Image 4 & User's Image 5!):
-      1) Quadra de Tênis + Pavilhão (TPX_Buildings_28) at NW (-88.5, 91.5)
+      1) Quadra de Tênis + Pavilhão (TPX_Buildings_28) at the NW plateau
       2) Campo Society + Pavilhão (TPX_Buildings_184) + Pista de Skate at CENTER-SE (32.5, -36.5) [where fake lake was!]
       3) Quadra Poliesportiva at FAR SE (87.5, -60.5) [completely separated by 58m & TPX_Roads_27!]
     """
@@ -1175,9 +1675,12 @@ def build_sports_courts_separated(gb, fdg_b, terrain_bvh):
             n = max(2, int(round(seg / post_step)))
             ang = math.atan2(b[1] - a[1], b[0] - a[0]) + yaw
             pts = [(a[0] + (b[0] - a[0]) * (k / n), a[1] + (b[1] - a[1]) * (k / n)) for k in range(n + 1)]
+            if base_z > .9 and side in gate_sides:
+                pts = [(a[0], y) for y in (half_l, 9., 5., 1.5, -1.5, -5., -9., -half_l)]
+                n = len(pts)-1
             for k in range(n):
                 t_mid = (k + 0.5) / n
-                is_gate = (side in gate_sides) and abs(t_mid - 0.5) < 0.14
+                is_gate = side in gate_sides and (k == n//2 if base_z > .9 else abs(t_mid-.5) < .14)
                 p0, p1 = pts[k], pts[k + 1]
                 # Vertical fence post at p0
                 gb.add_cylinder(local_to_world(origin, yaw, p0[0], p0[1], -0.2), 0.07, 0.07, h + 0.2, 6, "Metal Escuro")
@@ -1206,7 +1709,7 @@ def build_sports_courts_separated(gb, fdg_b, terrain_bvh):
             gb.add_box(local_to_world(origin, yaw, mx, my, h), (seg, 0.08, 0.08), "Metal Escuro", ang)
 
     # 1. QUADRA DE TÊNIS + PAVILHÃO — exact orientation matching Screenshot 5 & 6 (long axis parallel to Alameda, leveled plateau!)
-    tq_xy = (-89.0, 94.0)
+    tq_xy = TENNIS
     tq_z = 16.88
     tq_o = (tq_xy[0], tq_xy[1], tq_z)
     tq_yaw = math.radians(17.0)  # long axis (ly) at screen angle -21 deg -> EXACT match to Screenshot 5!
@@ -1243,42 +1746,10 @@ def build_sports_courts_separated(gb, fdg_b, terrain_bvh):
     gb.add_box(local_to_world(pav_o, tq_yaw, 0, 0, 3.10), (5.6, 13.8, 0.55), "Telhado", tq_yaw)
 
     # 2. CAMPO SOCIETY + PAVILHÃO + PISTA DE SKATE FIGURE-8 (AMENDOIM) + PRAÇA DOS ADOLESCENTES!
-    patch_z = 23.45
-    sc_xy = (31.5, -38.5)
-    sc_o = (sc_xy[0], sc_xy[1], patch_z + 0.02)
-    sc_yaw = math.radians(2.0)  # long axis (ly) at screen angle -37 deg -> EXACT match to Screenshot 4!
+    sc_yaw = FIELD_YAW
+    sc_o = (*FIELD, 23.23)  # finished turf 6 cm above the graded lawn
     sk_o = local_to_world(sc_o, sc_yaw, 14.5, -3.5, 0.0)
     lobe1_xy = local_to_world(sk_o, sc_yaw, 0.0, -2.35, 0.0)[:2]  # Deep circular main bowl (R1=3.75m)
-    lobe2_xy = local_to_world(sk_o, sc_yaw, 0.0,  2.35, 0.0)[:2]  # Connected smaller circular pocket (R2=2.85m)
-    # Fill 100% of old removed-Lago terrain cutout with a gridded Grama 2 patch that cleanly depresses below BOTH lobes of the figure-8 Skate Bowl!
-    m_g2 = gb.mat("Grama 2")
-    grid_n = 30
-    g_cx, g_cy, g_r = 34.5, -40.5, 27.5
-    g_verts = []
-    for iy in range(grid_n + 1):
-        row = []
-        wy = g_cy - g_r + (2.0 * g_r) * (iy / grid_n)
-        for ix in range(grid_n + 1):
-            wx = g_cx - g_r + (2.0 * g_r) * (ix / grid_n)
-            d1 = math.hypot(wx - lobe1_xy[0], wy - lobe1_xy[1]) / 4.4
-            d2 = math.hypot(wx - lobe2_xy[0], wy - lobe2_xy[1]) / 3.4
-            d_bowl = min(d1, d2)
-            gz = patch_z - 0.04
-            if d_bowl < 1.25:
-                t_b = max(0.0, min(1.0, (1.25 - d_bowl) / 0.35))
-                gz -= 1.65 * (t_b * t_b * (3.0 - 2.0 * t_b))
-            row.append(gb.bm.verts.new((wx, wy, gz)))
-        g_verts.append(row)
-    for iy in range(grid_n):
-        for ix in range(grid_n):
-            cx_q = g_cx - g_r + (2.0 * g_r) * ((ix + 0.5) / grid_n)
-            cy_q = g_cy - g_r + (2.0 * g_r) * ((iy + 0.5) / grid_n)
-            if math.hypot(cx_q - g_cx, cy_q - g_cy) <= g_r:
-                try:
-                    f = gb.bm.faces.new((g_verts[iy][ix], g_verts[iy][ix + 1], g_verts[iy + 1][ix + 1], g_verts[iy + 1][ix]))
-                    f.material_index = m_g2
-                except ValueError:
-                    pass
     gb.add_box(local_to_world(sc_o, sc_yaw, 0, 0, -0.50), (18.2, 27.6, 1.25), "Pedra", sc_yaw)
     gb.add_box(local_to_world(sc_o, sc_yaw, 0, 0, 0.16), (17.5, 27.0, 0.18), "Grama Society", sc_yaw)
     gb.add_box(local_to_world(sc_o, sc_yaw, 0, 0, 0.27), (15.8, 0.15, 0.03), "Marcação", sc_yaw)
@@ -1286,8 +1757,19 @@ def build_sports_courts_separated(gb, fdg_b, terrain_bvh):
     gb.add_box(local_to_world(sc_o, sc_yaw,  7.9, 0, 0.27), (0.15, 25.0, 0.03), "Marcação", sc_yaw)
     gb.add_box(local_to_world(sc_o, sc_yaw, 0, -12.5, 0.27), (15.8, 0.15, 0.03), "Marcação", sc_yaw)
     gb.add_box(local_to_world(sc_o, sc_yaw, 0,  12.5, 0.27), (15.8, 0.15, 0.03), "Marcação", sc_yaw)
-    for sx in (-8.8, 8.8):
-        gb.add_box(local_to_world(sc_o, sc_yaw, sx, 0, 0.56), (0.24, 27.2, 0.92), "Madeira Escura", sc_yaw)
+    # Split the kickboard at the same opening as the mesh. Two sliding
+    # leaves are parked against the outside panels, leaving 3 m clear.
+    gb.add_box(local_to_world(sc_o, sc_yaw, 8.8, 0, .56), (.24,27.2,.92), "Madeira Escura", sc_yaw)
+    for side in (-1,1):
+        gb.add_box(local_to_world(sc_o, sc_yaw, -8.8, side*7.55, .56), (.24,12.1,.92), "Madeira Escura", sc_yaw)
+        for end in (1.5, 3.):
+            gb.add_box(local_to_world(sc_o, sc_yaw, -8.99, side*end, 1.51), (.09,.09,2.52), "Metal Branco", sc_yaw)
+        for height in (.32, 1.04, 2.75):
+            gb.add_box(local_to_world(sc_o, sc_yaw, -8.99, side*2.25, height), (.09,1.5,.09), "Metal Branco", sc_yaw)
+        for k in range(1,10):
+            gb.add_cylinder(local_to_world(sc_o, sc_yaw,-8.99,side*(1.5+k*.15),1.04),.018,.018,1.71,6,"Metal Escuro")
+    gb.add_box(local_to_world(sc_o, sc_yaw,-8.91,0,2.8),(.16,3.16,.12),"Metal Branco",sc_yaw)
+    gb.add_box(local_to_world(sc_o, sc_yaw,-9.16,0,.205),(.86,3.,.09),"Piso",sc_yaw)
     for sy in (-13.55, 13.55):
         gb.add_box(local_to_world(sc_o, sc_yaw, 0, sy, 0.56), (17.8, 0.24, 0.92), "Madeira Escura", sc_yaw)
     add_fence_ring(sc_o, sc_yaw, 8.85, 13.6, h=4.8, base_z=0.98, gate_sides=(3,))
@@ -1301,24 +1783,15 @@ def build_sports_courts_separated(gb, fdg_b, terrain_bvh):
     gb.add_box(local_to_world(sp_o, sc_yaw, 0, 0, 0.08), (4.6, 10.6, 0.30), "Piso", sc_yaw)
     gb.add_box(local_to_world(sp_o, sc_yaw, 0, -2.4, 1.44), (2.6, 3.2, 2.6), "Fachada Branca", sc_yaw)
     for sx in (-1.8, 1.8):
-        for sy in (-4.4, 0.2, 4.4):
+        for sy in (-4.4, -0.55, 4.4):
             gb.add_cylinder(local_to_world(sp_o, sc_yaw, sx, sy, 0.12), 0.12, 0.12, 2.6, 6, "Madeira Escura")
     gb.add_box(local_to_world(sp_o, sc_yaw, 0, 0, 3.04), (5.6, 11.8, 0.55), "Telhado", sc_yaw)
 
     # TRUE SUNKEN FIGURE-8 (PEANUT) CONCRETE SKATE BOWL — faithful to real photo (deep circular main bowl + connected pocket + wide deck + coping + hedge!)
-    z_deck = sc_o[2] + 0.06
+    z_deck = 23.47
     bowl_depth = 1.18
     n_ang = 48
     n_curve = 6
-
-    def peanut_lip_r(theta):
-        """Smooth asymmetric figure-8 / peanut radial contour in sk_o local frame (larger deep circle at -ly, smaller pocket at +ly, pinched waist at ly=0!)."""
-        s = math.sin(theta)  # -1 toward deep lobe (-ly), +1 toward smaller lobe (+ly)
-        c = math.cos(theta)  # +/-1 at waist (+/-lx)
-        # Smoothly blend lobe radii + waist pinch matching the real photo!
-        base = 4.95 - 0.65 * s             # ~5.6m on deep side (-ly), ~4.3m on pocket side (+ly)
-        waist = 1.0 - 0.44 * (c * c) ** 1.35  # crisp concave hip/waist on the sides!
-        return base * waist
 
     m_skate = gb.mat("Concreto Skate")
     rings = []
@@ -1409,10 +1882,10 @@ def build_sports_courts_separated(gb, fdg_b, terrain_bvh):
     gb.add_box(local_to_world(sc_o, sc_yaw, 9.45, -3.5, 0.42), (0.65, 13.5, 0.72), "Sebe", sc_yaw)
 
     # PRAÇA DOS ADOLESCENTES right in front of the Skate Bowl (circular pedra portuguesa plaza + curved concrete benches + bollard!)
-    pr_o = local_to_world(sc_o, sc_yaw, 22.8, -5.2, 0.0)
+    pr_o = PLAZA
     loc_pr, _, _, _ = terrain_bvh.ray_cast((pr_o[0], pr_o[1], 200.0), (0, 0, -1), 400.0)
     prz = loc_pr.z if loc_pr else z_deck - 0.12
-    gb.add_cylinder((pr_o[0], pr_o[1], prz - 0.12), 4.4, 4.4, 0.24, 16, "Piso")
+    gb.add_cylinder((pr_o[0], pr_o[1], prz - 0.18), 4.4, 4.4, 0.24, 40, "Piso")
     # 3 curved concrete/stone plaza benches facing the center of the plaza (exact match to skate photo!)
     for bi in range(3):
         ba = sc_yaw + math.radians(-50.0 + bi * 55.0)
@@ -1471,10 +1944,10 @@ def build_plazas_playgrounds_portaria_and_markings(gb, fdg_b, terrain_bvh, route
             gb.add_icosphere((px, py, oq[2] + 1.34), 0.22, "Folha Palmeira", 1)
 
     # 2. Parquinhos 1, 2, 3
-    for px, py in [(-74.0, 52.0), (-112.0, 82.0), (107.5, -81.0)]:
+    for px, py in PLAYGROUNDS:
         loc, _, _, _ = terrain_bvh.ray_cast((px, py, 200.0), (0, 0, -1), 400.0)
         pz = loc.z if loc else 20.0
-        gb.add_cylinder((px, py, pz - 0.10), 5.2, 5.2, 0.22, 12, "Borracha Parque")
+        gb.add_cylinder((px, py, pz - 0.35), 5.2, 5.2, 0.39, 40, "Borracha Parque")
         for dx in (-0.9, 0.9):
             for dy in (-0.9, 0.9):
                 gb.add_cylinder((px + dx, py + dy, pz), 0.09, 0.09, 2.8, 6, "Madeira Escura")
@@ -1492,7 +1965,7 @@ def build_plazas_playgrounds_portaria_and_markings(gb, fdg_b, terrain_bvh, route
     gb.add_box(local_to_world(ent, ent_yaw, -0.8, 0, 3.85), (7.0, 10.6, 0.55), "Clube", ent_yaw)
     gb.add_cylinder(local_to_world(ent, ent_yaw, -4.0, 2.8, 0.0), 0.22, 0.05, 0.65, 6, "Cone Laranja")
 
-    # 4. Yellow painted road stripes & pedestrian bollard lights along NE Alameda (Payload Road!)
+    # 4. Pedestrian bollard lights along NE Alameda (Payload Road!)
     for i in range(len(route_blender) - 1):
         if i % 2 == 1:
             continue
@@ -1501,7 +1974,6 @@ def build_plazas_playgrounds_portaria_and_markings(gb, fdg_b, terrain_bvh, route
         dx, dy = b[0] - a[0], b[1] - a[1]
         seg = math.hypot(dx, dy)
         ang = math.atan2(dy, dx)
-        gb.add_box((mx, my, mz + 0.07), (seg * 0.70, 0.20, 0.04), "Faixa Amarela", ang)
         if i % 4 == 0:
             nx, ny = dy / max(seg, 1e-4), -dx / max(seg, 1e-4)
             bx, by = mx + nx * 4.6, my + ny * 4.6
@@ -1511,7 +1983,7 @@ def build_plazas_playgrounds_portaria_and_markings(gb, fdg_b, terrain_bvh, route
                 gb.add_cylinder((bx, by, loc_b.z + 0.85), 0.09, 0.09, 0.16, 6, "Luz Quente")
 
 
-def build_tropical_palms(gb, terrain_bvh):
+def build_tropical_palms(gb, terrain_bvh, paving):
     palm_spots = [
         (-32.5, 15.5, 11.5), (-48.0, 39.0, 12.0), (-75.0, 16.0, 10.5), (-32.0, 5.0, 11.0),
         (-24.0, 42.0, 12.5), (-5.0, 32.0, 11.0), (-95.5, 43.2, 13.0), (-92.5, 40.8, 12.5),
@@ -1521,7 +1993,7 @@ def build_tropical_palms(gb, terrain_bvh):
         # Around real Koi Pond & Quiosque (-31, -35)!
         (-42.0, -32.0, 11.0), (-18.0, -24.0, 10.5), (-26.0, -48.0, 10.0),
         # Around Tennis, Society & Poliesportiva (clear of Pavilions & Courts!)
-        (-67.5, 87.5, 11.5), (-102.0, 104.0, 10.5), (16.0, -24.0, 11.0), (62.0, -52.0, 11.5),
+        (-67.5, 87.5, 11.5), (-105.0, 104.0, 10.5), (16.0, -24.0, 11.0), (62.0, -52.0, 11.5),
         (106.0, -54.0, 10.5),
         # Flanking Tower Lobbies
         (-125.0, 96.0, 10.5), (-115.0, 32.0, 11.0), (-86.0, -22.0, 11.5), (-40.0, -64.0, 10.5),
@@ -1529,6 +2001,8 @@ def build_tropical_palms(gb, terrain_bvh):
     ]
     palm_crowns = []  # flat Unity floats: x, y, z, scale (for curved feathery alpha-cutout fronds!)
     for px, py, h in palm_spots:
+        if club_footprint(px,py) or paving.contains(px,py,.5):
+            continue
         loc, _, _, _ = terrain_bvh.ray_cast((px, py, 200.0), (0, 0, -1), 400.0)
         if not loc:
             continue
@@ -1541,7 +2015,7 @@ def build_tropical_palms(gb, terrain_bvh):
     return palm_crowns
 
 
-def build_garden_vegetation(terrain_bvh, all_road_chains, clear_zones):
+def build_garden_vegetation(terrain_bvh, all_road_chains, clear_zones, paving):
     """Place rich tropical condominium garden vegetation observed in IMG_3519 / IMG_3520:
       type 0 = Flowering tropical shrub (pink blossoms)
       type 1 = Variegated strappy garden clump (lining walkways)
@@ -1562,6 +2036,8 @@ def build_garden_vegetation(terrain_bvh, all_road_chains, clear_zones):
         return False
 
     def add_plant(x, y, scale, ptype):
+        if club_footprint(x,y) or paving.contains(x,y,1.2*scale) or blocked(x,y) or any(math.hypot(x-u,y-v) < r+.5 for u,v,r in clear_zones):
+            return
         loc, _, _, _ = terrain_bvh.ray_cast((x, y, 200.0), (0, 0, -1), 400.0)
         if not loc:
             return
@@ -1615,17 +2091,6 @@ def build_garden_vegetation(terrain_bvh, all_road_chains, clear_zones):
         if len(shrubs) // 5 >= 340:
             break
         if blocked(gx, gy):
-            continue
-        # Ensure not standing on any road surface
-        on_road = False
-        for ch in all_road_chains:
-            for p in ch[::2]:
-                if (p[0] - gx) ** 2 + (p[1] - gy) ** 2 < 5.2:
-                    on_road = True
-                    break
-            if on_road:
-                break
-        if on_road:
             continue
         if any((gx - px) ** 2 + (gy - py) ** 2 < 9.0 for px, py in placed):
             continue
@@ -1731,46 +2196,67 @@ def make_spawn_cluster(bvh, center_xy, look_target_xy, offsets):
     return spawns
 
 
-def sample_grass_tufts(terrain, road_polylines, clear_zones):
-    me = terrain.data
-    mw = terrain.matrix_world
+class Paving:
+    """Index the full width of each path, including both curbs."""
+    def __init__(self, roads):
+        self.cells = {}
+        for road in roads:
+            radius = 4.05 if road["name"] in ALAMEDA_ROADS else 1.5
+            for chain in road["chains"]:
+                for (x, y), (u, v) in zip(chain, chain[1:]):
+                    dx, dy = u-x, v-y
+                    for a in range(math.floor((min(x,u)-6)/8), math.floor((max(x,u)+6)/8)+1):
+                        for b in range(math.floor((min(y,v)-6)/8), math.floor((max(y,v)+6)/8)+1):
+                            self.cells.setdefault((a,b), []).append((x,y,dx,dy,max(dx*dx+dy*dy,1e-9),radius))
+
+    def contains(self, x, y, margin):
+        for u,v,dx,dy,length2,r in self.cells.get((x//8,y//8), ()):
+            t = min(1, max(0, ((x-u)*dx+(y-v)*dy)/length2))
+            if (x-u-t*dx)**2 + (y-v-t*dy)**2 < (r+margin)**2:
+                return True
+        return False
+
+
+def sample_grass_tufts(terrain, bvh, paving, clear_zones):
+    # Stratified samples stay evenly distributed regardless of mesh density.
     rng = random.Random(2026)
+    me = terrain.data
+    # Tree clearance is intentionally wider than the low cover along the bank.
+    # Replace broad tree exclusions with actual occupied footprints.
+    tree_only = {POND, FIELD, (19.6,-40.4), (44.4,-42.5), TENNIS,
+                 (-77.1,102.), (-8.,-18.), (92.,-61.5), GYM, (27.8,23.)}
+    clear_zones = [zone for zone in clear_zones if zone[:2] not in tree_only]
 
-    # Quick grid to avoid placing grass tufts on exact FDG_NOVO paved roads/paths
-    road_cells = set()
-    for pts in road_polylines:
-        for i in range(len(pts) - 1):
-            ax, ay = pts[i]; bx, by = pts[i + 1]
-            steps = max(1, int(math.hypot(bx - ax, by - ay) / 1.5))
-            for s in range(steps + 1):
-                t = s / steps
-                gx, gy = int(round((ax + (bx - ax) * t) / 2.5)), int(round((ay + (by - ay) * t) / 2.5))
-                for ox in (-1, 0, 1):
-                    for oy in (-1, 0, 1):
-                        road_cells.add((gx + ox, gy + oy))
-
+    def on_structure(x,y):
+        sx,sy = rot2d(x-FIELD[0],y-FIELD[1],-FIELD_YAW)
+        tx,ty = rot2d(x-TENNIS[0],y-TENNIS[1],-math.radians(17))
+        px,py = rot2d(x-92,y+61.5,-math.radians(55))
+        ex,ey = rot2d(x-27.8,y-23,-math.radians(-48))
+        return ((abs(sx)<9.42 and abs(sy)<14.05) or
+                (abs(sx+11.9)<2.7 and abs(sy+1.5)<5.7) or
+                skate_distance(x,y)<2.43 or
+                (abs(tx)<8.9 and abs(ty)<17.2) or
+                (abs(tx-11.4)<2.9 and abs(ty+3.5)<6.9) or
+                (abs(px)<9.3 and abs(py)<13.3) or
+                (abs(ex)<2.7 and abs(ey)<4.8) or
+                (abs(x-GYM[0])<4.1 and abs(y-GYM[1])<5.45))
+    lawn = [me.materials[f.material_index].name.startswith("Grama") for f in me.polygons]
     tufts = []
-    for p in me.polygons:
-        mname = me.materials[p.material_index].name
-        if not mname.startswith("Grama"):
-            continue
-        c = mw @ p.center
-        if c.x < -165 or c.x > 175 or c.y < -130 or c.y > 140 or p.normal.z < 0.78:
-            continue
-        if (int(round(c.x / 2.5)), int(round(c.y / 2.5))) in road_cells:
-            continue
-        if any(math.hypot(c.x - zx, c.y - zy) < zr for zx, zy, zr in clear_zones):
-            continue
-        n = 2 if p.area > 7.5 else (1 if rng.random() < 0.72 else 0)
-        verts = [mw @ me.vertices[vi].co for vi in p.vertices]
-        for _ in range(n):
-            v = verts[rng.randrange(len(verts))]
-            w = rng.uniform(0.15, 0.70)
-            px = c.x * (1 - w) + v.x * w
-            py = c.y * (1 - w) + v.y * w
-            pz = c.z * (1 - w) + v.z * w
-            u = blender_to_unity((px, py, pz))
-            tufts.extend((round(u[0], 2), round(u[1], 2), round(u[2], 2)))
+    for a in range(-330, 350):
+        for b in range(-260, 280):
+            x, y = a*.5+rng.uniform(-.2,.2), b*.5+rng.uniform(-.2,.2)
+            hit, n, face, _ = bvh.ray_cast((x, y, 200), (0,0,-1))
+            if not hit or not lawn[face] or n.z < .76 or paving.contains(x,y,.45):
+                continue
+            if club_footprint(x,y) or on_structure(x,y) or any((x-u)**2+(y-v)**2 < r*r for u,v,r in clear_zones):
+                continue
+            if math.dist((x,y),POND) < 10:
+                u,v = rot2d(x-POND[0],y-POND[1],-POND_ANGLE)
+                if math.hypot(u/7.4,v/5) < bank_radius(math.atan2(v/5,u/7.4)) + .085:
+                    continue
+                if (abs(u+7)<1.8 and abs(v)<2.3) or (abs(u)<2.25 and abs(v-4.65)<1.55):
+                    continue
+            tufts.extend((round(x,2), round(hit.z-20,3), round(y,2)))
     return tufts
 
 
@@ -1786,6 +2272,7 @@ def run_build(json_out: Path, blend_out: Path):
 
     # 2. Load exact FDG_NOVO road network & building anchors!
     fdg_roads, fdg_b = load_fdg_network()
+    paving = Paving(fdg_roads)
     all_road_chains = [ch for r in fdg_roads for ch in r["chains"]]
 
     # Gather tower centers so base terrain keeps stone plazas directly under towers
@@ -1799,19 +2286,34 @@ def run_build(json_out: Path, blend_out: Path):
     # Clean old misaligned Via/Piso/Pedra/Quadra patches on base terrain so FDG_NOVO exact roads & courts are 100% crisp!
     clean_base_terrain_materials(terrain, tower_centers)
 
+    repair_old_lake(terrain)
     # Grade dead-flat leveled plateaus in base terrain mesh under all 3 sports courts (ZERO floating, ZERO dirt poking through!)
-    flatten_terrain_plateau(terrain, (-89.0,  94.0), math.radians(17.0), 14.8, 18.2, 16.82, margin=9.5)  # Quadra de Tênis + Pavilhão
-    flatten_terrain_plateau(terrain, ( 31.5, -38.5), math.radians( 2.0), 16.2, 15.8, 23.42, margin=8.0)  # Campo Society + Pavilhão + Skate
+    flatten_terrain_plateau(terrain, TENNIS, math.radians(17.0), 14.8, 18.2, 16.82, margin=9.5)  # Quadra de Tênis + Pavilhão
+    flatten_terrain_plateau(terrain, (34.5,-38.5), FIELD_YAW, 18.5, 15.2, 23.42, margin=8)
+    flatten_terrain_plateau(terrain, PLAZA, 0, 4.5, 4.5, 23.82, margin=4)
     flatten_terrain_plateau(terrain, ( 92.0, -61.5), math.radians(55.0),  9.8, 13.8, 25.92, margin=8.0)  # Quadra Poliesportiva
+    for xy in PLAYGROUNDS:
+        ground = terrain_bvh.ray_cast((*xy, 200), (0, 0, -1))[0]
+        flatten_terrain_plateau(terrain, xy, 0, 5.5, 5.5, ground.z, margin=4)
+    flatten_terrain_plateau(terrain, (-23, 8.5), 0, 5.8, 11, 21.10, margin=4)
+    flatten_terrain_plateau(terrain, POND, POND_ANGLE, 8, 5.5, 21.53, margin=4)
+    carve_pond(terrain)
+    grade_club(terrain)
+    flatten_terrain_plateau(terrain, CLUB_ORIGIN[:2], CLUB_YAW, 3.38, 8.42, 20.36, margin=.62)
     # Carve sunken Hawaiian wet-bar pit (~1.05m chest-deep!) beneath the poolside bar (NO water channel between pools!)
     carve_wetbar_pit(terrain, (-53.8, 14.3), math.radians(15.0), half_w=1.45, half_l=1.15, depth=1.05)
     # Carve recessed figure-8 peanut cavity for Pista de Skate bowl so zero grass pokes into either lobe!
-    sc_base = (31.5, -38.5, 23.47)
-    sk_base = local_to_world(sc_base, math.radians(2.0), 14.5, -3.5, 0.0)
-    lobe1_c = local_to_world(sk_base, math.radians(2.0), 0.0, -2.35, 0.0)[:2]
-    lobe2_c = local_to_world(sk_base, math.radians(2.0), 0.0,  2.35, 0.0)[:2]
-    carve_skate_bowl_cavity(terrain, lobe1_c, lobe2_c, r1=4.4, r2=3.4, depth=1.50)
+    carve_skate_bowl_cavity(terrain)
+    bpy.context.view_layer.update()
     # Rebuild terrain BVH after grading plateaus & carving wet-bar/skate cavities so every road, post, pavilion & spawn snaps cleanly!
+    terrain_bvh = mathutils.bvhtree.BVHTree.FromObject(terrain, bpy.context.evaluated_depsgraph_get())
+
+    # Use the uncut terrain for paths. Only the grass, water and sports
+    # objects sample the finished ground after excavation.
+    path_bvh = terrain_bvh
+    sections = stream_sections(path_bvh)
+    carve_stream(terrain, sections, paving)
+    bpy.context.view_layer.update()
     terrain_bvh = mathutils.bvhtree.BVHTree.FromObject(terrain, bpy.context.evaluated_depsgraph_get())
 
     # Gently nudge Muro do limite nordeste outward anywhere it pinches inside FDG_NOVO's exact Alameda road!
@@ -1849,62 +2351,44 @@ def run_build(json_out: Path, blend_out: Path):
 
     # Clear obstructing simplified trees from roads, real Koi Pond, Riacho, Campo Society, Skate Bowl, Poliesportiva & Quiosque!
     clear_zones = [
-        (-31.5, -35.5, 11.0),   # Real Koi Pond inside oval
-        (-22.4, -30.3,  7.0),   # Red-brick Quiosque
+        (-31.5, -35.5, 8.6),   # Real Koi Pond inside oval
+        (-22.4, -30.3,  4.9),   # Red-brick Quiosque
         ( 31.5, -38.5, 18.5),   # Campo Society
         ( 19.6, -40.4,  8.0),   # Pavilhão Campo Society
+        (*PLAZA, 5.0),
         ( 44.4, -42.5,  8.5),   # Pista de Skate
         ( 92.0, -61.5, 16.5),   # Quadra Poliesportiva
-        (-89.0,  94.0, 18.5),   # Quadra de Tênis
-        (-77.1,  94.0,  8.5),   # Pavilhão Quadra de Tênis
-        (-20.5,  10.1,  8.0),   # Academia Externa
-        (-25.8,  -1.7,  5.5),   # White Gazebo
+        (*TENNIS, 19.0),   # Quadra de Tênis
+        (-77.1, 102.0,  8.5),   # Pavilhão Quadra de Tênis
+        (*GYM, 6.4),   # Academia Externa
+        (*TENT, 6.1),   # White Gazebo
         (-94.0,  42.0,  7.5),   # Praça das Orquídeas
         ( -8.0, -18.0,  8.5),   # Control Zone Plaza
         ( 27.8,  23.0,  8.0),   # Portaria / Entrada
     ]
-    # Add stream path clearance circles
-    for sx, sy in [(-20, -43), (-10, -48), (0, -54), (12, -58), (24, -61), (36, -63), (47, -67)]:
-        clear_zones.append((sx, sy, 4.5))
+    clear_zones.extend((*xy, 5.5) for xy in PLAYGROUNDS)
+    clear_zones.extend((x,y,width+.52) for x,y,z,width in sections[::4])
+    clear_zones.append((*STREAM_PTS[-1],1.3))
 
     trees_obj = bpy.data.objects.get("Árvores simplificadas")
     if trees_obj:
-        prune_obstructing_trees(trees_obj, all_road_chains, clear_zones)
+        prune_obstructing_trees(trees_obj, all_road_chains, clear_zones, paving)
 
     # Create AAA Forte do Golf collection
     aaa_col = bpy.data.collections.new("08  Forte do Golf AAA")
     bpy.context.scene.collection.children.link(aaa_col)
 
     # 3. Drape ALL 18 exact FDG_NOVO roads & walkways onto the high-res terrain!
-    # Lift pedra portuguesa walkways cleanly (+0.22m) right where they cross over the Riacho (stone culvert crossing — NO wooden bridge!)
     roads_gb = GeoBuilder("Vias_e_Caminhos_FDG_Exatos", aaa_col)
-    for r in fdg_roads:
-        name = r["name"]
-        for ch in r["chains"]:
+    for road in fdg_roads:
+        name = road["name"]
+        for chain in road["chains"]:
             if name in ALAMEDA_ROADS:
-                roads_gb.add_ribbon(ch, 6.2, terrain_bvh, "Via", lift_z=0.06, curb_mat="Meio Fio", curb_w=0.95)
-            elif name in SANDSTONE_PATHS:
-                roads_gb.add_ribbon(ch, 3.0, terrain_bvh, "Piso Areia", lift_z=0.07)
+                roads_gb.add_ribbon(chain,6.2,path_bvh,"Via",lift_z=.06,curb_mat="Meio Fio",curb_w=.95)
             else:
-                roads_gb.add_ribbon(ch, 2.7, terrain_bvh, "Piso", lift_z=0.09)
+                width = 3.0 if name in WIDE_PATHS else 2.7
+                roads_gb.add_ribbon(chain,width,path_bvh,"Piso",lift_z=.09)
     roads_obj = roads_gb.finalize()
-    # Gently raise walkway vertices that cross directly over the Riacho stream so pedra portuguesa sits cleanly OVER the water!
-    me_r = roads_obj.data
-    for v in me_r.vertices:
-        vx, vy = v.co.x, v.co.y
-        min_d = 999.0
-        for i in range(len(STREAM_PTS) - 1):
-            ax, ay = STREAM_PTS[i]; bx, by = STREAM_PTS[i + 1]
-            dx, dy = bx - ax, by - ay
-            l2 = dx * dx + dy * dy
-            t = max(0.0, min(1.0, ((vx - ax) * dx + (vy - ay) * dy) / max(l2, 1e-6)))
-            d = math.hypot(vx - (ax + dx * t), vy - (ay + dy * t))
-            if d < min_d:
-                min_d = d
-        if min_d < 2.2:
-            t_lift = max(0.0, min(1.0, (2.2 - min_d) / 1.4))
-            v.co.z += 0.22 * (t_lift * t_lift * (3.0 - 2.0 * t_lift))
-    me_r.update()
 
     # Trace Payload route directly along exact FDG_NOVO NE Alameda!
     route_u, route_blender = trace_alameda_payload_route(fdg_roads, terrain_bvh)
@@ -1960,7 +2444,7 @@ def run_build(json_out: Path, blend_out: Path):
     clube_ref = bpy.data.objects["Clube"]
     apoio_ref = bpy.data.objects["Apoio do clube"]
     clube_gb = GeoBuilder("CasaClube_e_Academia", aaa_col)
-    build_casa_clube(clube_gb, clube_ref, apoio_ref, fdg_b, terrain_bvh)
+    build_casa_clube(clube_gb)
     clube_ref.hide_viewport = True; clube_ref.hide_render = True
     apoio_ref.hide_viewport = True; apoio_ref.hide_render = True
     clube_obj = clube_gb.finalize()
@@ -1972,6 +2456,7 @@ def run_build(json_out: Path, blend_out: Path):
 
     # 7. Build REAL Koi Lake + Winding Stream (Riacho) + Red-Brick Quiosque!
     lago_gb = GeoBuilder("Lago_Riacho_e_Quiosque_Real", aaa_col)
+    stream_zones = build_stream(lago_gb, sections, paving)
     fountain_blender, pond_z = build_real_koi_lake_stream_and_quiosque(lago_gb, fdg_b, terrain_bvh)
     lago_props_obj = lago_gb.finalize()
 
@@ -1987,11 +2472,11 @@ def run_build(json_out: Path, blend_out: Path):
 
     # 10. Build Tropical Palms (ringed bark trunks + exported crowns for Unity feathery curved fronds!)
     palm_gb = GeoBuilder("Palmeiras_Tropicais_AAA", aaa_col)
-    palm_crowns = build_tropical_palms(palm_gb, terrain_bvh)
+    palm_crowns = build_tropical_palms(palm_gb, terrain_bvh, paving)
     palms_obj = palm_gb.finalize()
 
     # 11. Generate curated tropical garden vegetation (shrubs, strappy clumps, agaves, bromeliads!)
-    garden_shrubs = build_garden_vegetation(terrain_bvh, all_road_chains, clear_zones)
+    garden_shrubs = build_garden_vegetation(terrain_bvh, all_road_chains, clear_zones, paving)
 
     # Refresh Blender material textures on base-blend objects too (Terreno, Árvores, Piscinas) so .blend looks textured!
     for m in bpy.data.materials:
@@ -2162,17 +2647,21 @@ def run_build(json_out: Path, blend_out: Path):
     zone_loc, _, _, _ = terrain_bvh.ray_cast((-8.0, -18.0, 200.0), (0, 0, -1), 400.0)
     zone_u = vec_dict(blender_to_unity((-8.0, -18.0, zone_loc.z if zone_loc else 21.5)))
     blue_ctrl = make_spawn_cluster(terrain_bvh, (-72.5, -12.0), (-8.0, -18.0), squad_offsets)
-    red_ctrl = make_spawn_cluster(terrain_bvh, (40.0, -58.0), (-8.0, -18.0), squad_offsets)
+    red_ctrl = make_spawn_cluster(terrain_bvh, (51.0, -53.0), (-8.0, -18.0), squad_offsets)
 
-    grass_tufts = sample_grass_tufts(terrain, all_road_chains, clear_zones)
+    grass_tufts = sample_grass_tufts(terrain, terrain_bvh, paving, clear_zones)
 
     pond_unity_y = round(pond_z - ANCHOR_BLENDER[2], 3)
     water_zones = [
         {"name": "Piscina Adulta", "x": -62.0, "y": 0.72, "z": 19.2, "rx": 14.5, "rz": 16.5, "depth": 1.15},
         {"name": "Piscina Infantil", "x": -38.8, "y": 0.72, "z": 7.2, "rx": 6.5, "rz": 5.5, "depth": 0.55},
-        {"name": "Lago das Carpas", "x": -31.5, "y": pond_unity_y + 0.05, "z": -35.5, "rx": 7.6, "rz": 5.4, "depth": 0.24},
-        {"name": "Riacho Centro", "x": 8.0, "y": pond_unity_y + 0.45, "z": -58.0, "rx": 24.0, "rz": 4.2, "depth": 0.22},
-    ]
+        {"name": "Lago das Carpas", "x": -31.5, "y": pond_unity_y, "z": -35.5, "rx": 7.6, "rz": 5.4, "depth": 0.46},
+    ] + stream_zones
+    for u in range(-3,4):
+        for v in range(-8,9):
+            x,y,z = local_to_world(CLUB_ORIGIN,CLUB_YAW,u,v,-.098)
+            water_zones.append(dict(name="Piscina aquecida", x=round(x,3),z=round(y,3),
+                                    y=round(z-20,3),rx=.72,rz=.72,depth=.44))
     fountain_u = vec_dict(blender_to_unity(fountain_blender))
 
     xs, ys, zs = positions[0::3], positions[1::3], positions[2::3]

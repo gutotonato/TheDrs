@@ -92,6 +92,7 @@ internal sealed class SandboxAnimGraph
     private readonly List<AnimationClipPlayable> actionPlayables = new List<AnimationClipPlayable>();
 
     private float idleTime;
+    private Vector2 gaitVelocity;
     private float gaitPhase;
     private float airTime;
     private float actionLayerWeight;
@@ -298,7 +299,9 @@ internal sealed class SandboxAnimGraph
         }
 
         // Advance shared locomotion phase
-        float flatSpeed = new Vector2(state.LocalVelocity.x, state.LocalVelocity.z).magnitude;
+        Vector2 desired = new Vector2(state.LocalVelocity.x, state.LocalVelocity.z);
+        gaitVelocity = Vector2.Lerp(gaitVelocity, desired, 1f - Mathf.Exp(-23f * dt));
+        float flatSpeed = gaitVelocity.magnitude;
         float walkSpd = 1.65f;
         float jogSpd = 3.35f;
         float crouchSpd = 1.35f;
@@ -318,7 +321,7 @@ internal sealed class SandboxAnimGraph
         if (!state.Grounded) airTime += dt;
         else airTime = 0f;
 
-        float angle = Mathf.Repeat(Mathf.Atan2(state.LocalVelocity.x, state.LocalVelocity.z) * Mathf.Rad2Deg, 360f) / 45f;
+        float angle = Mathf.Repeat(Mathf.Atan2(gaitVelocity.x, gaitVelocity.y) * Mathf.Rad2Deg, 360f) / 45f;
         int dir0 = Mathf.FloorToInt(angle) % 8;
         int dir1 = (dir0 + 1) % 8;
         float dirSplit = angle - Mathf.Floor(angle);
@@ -341,7 +344,7 @@ internal sealed class SandboxAnimGraph
         for (int i = 0; i < count; i++) bank.Mixer.SetInputWeight(i, 0f);
 
         // Airborne override (Jump -> Fall -> Land)
-        float airWeight = !state.Grounded ? 1f : Mathf.Clamp01(state.LandTimer / 0.18f);
+        float airWeight = !state.Grounded ? Mathf.SmoothStep(0f, 1f, airTime / .09f) : Mathf.SmoothStep(0f, 1f, state.LandTimer / .18f);
         float groundWeight = 1f - airWeight;
 
         int jumpSlot = bank.HasAim ? A_Jump : U_Jump;

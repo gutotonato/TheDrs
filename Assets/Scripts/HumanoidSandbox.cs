@@ -241,7 +241,6 @@ public sealed class HumanoidSandbox : MonoBehaviour
     private void QueueShotEffects(WeaponSpec spec, Vector3[] hitPoints, bool[] hitBodies)
     {
         raiseWeaponUntil = Time.unscaledTime + Mathf.Clamp(spec.ShotInterval + 0.13f, 0.24f, 0.45f);
-        shotAimWeight = Mathf.Max(shotAimWeight, 0.82f);
         pendingShotPoints = hitPoints;
         pendingShotBodies = hitBodies;
     }
@@ -256,7 +255,7 @@ public sealed class HumanoidSandbox : MonoBehaviour
         }
 
         bool raised = Time.unscaledTime < raiseWeaponUntil;
-        shotAimWeight = Mathf.MoveTowards(shotAimWeight, raised ? 0.9f : 0f, frame * (raised ? 10f : 3.8f));
+        shotAimWeight = Mathf.MoveTowards(shotAimWeight, raised ? 0.9f : 0f, frame * (raised ? 14f : 3.8f));
         return Mathf.Max(aimWeight, shotAimWeight);
     }
 
@@ -445,7 +444,6 @@ public sealed class HumanoidSandbox : MonoBehaviour
 
     private void EvaluateLocalPose(float frame)
     {
-        character.transform.localRotation = Quaternion.identity;
         SandboxCombatant state = combat != null ? combat.LocalState : null;
         WeaponSpec spec = combat != null ? combat.ActiveSpec : SandboxWeaponCatalog.Get(0);
         int stance = spec != null ? spec.stance : 0;
@@ -485,33 +483,15 @@ public sealed class HumanoidSandbox : MonoBehaviour
             spineWeight = baseTrack * (1f - sprintWeight);
         }
         retargeter.Apply(frame, cameraPitch, spineWeight, grounded);
-        ApplyDodgePose(state);
-
-        // Position active PBR weapon via exact WeaponSubJoint + visible holstered weapon on back/hip
-        bool visible = combat == null || !combat.IsDead;
-        weaponView.UpdatePlacement(
-            retargeter,
-            visible,
-            reloading,
-            animState.ReloadNormalized,
-            weaponAim,
-            frameTurnDelta,
-            frame);
-
-        // Analytical 2-Bone Limb IK for LeftHand onto the weapon's LeftHandTarget!
-        bool wantIK = visible && stance > 0 && !reloading && !swapping && !meleeing && sprintWeight < 0.35f
-            && (state == null || state.dodge <= 0f);
-        leftHandIKWeight = reloading ? 0f : Mathf.MoveTowards(leftHandIKWeight, wantIK ? 1f : 0f, frame * 12f);
-        if (leftHandIKWeight > 0.005f && weaponView.TryGetLeftHandTarget(weaponAim, out Vector3 lhPos))
-        {
-            retargeter.SolveLeftHandIK(lhPos, leftHandIKWeight);
-        }
-        PlayShotEffects(visible);
+        FinishPose(state, animState, combat == null || !combat.IsDead, frameTurnDelta, frame);
     }
 
     internal void Spawn(SandboxCombatant state)
     {
         velocity = Vector3.zero;
+        retargeter.ResetActions();
+        weaponView.ResetMotion();
+        leftHandIKWeight = landTimer = 0f;
         raiseWeaponUntil = shotAimWeight = 0f;
         pendingShotPoints = null;
         pendingShotBodies = null;
@@ -564,7 +544,6 @@ public sealed class HumanoidSandbox : MonoBehaviour
     internal void TickRemote(SandboxCombatant state, float dt)
     {
         if (state == null || !ready) return;
-        character.transform.localRotation = Quaternion.identity;
         remoteState = state;
         float frame = Mathf.Min(dt, 0.045f);
 
@@ -573,12 +552,13 @@ public sealed class HumanoidSandbox : MonoBehaviour
         characterRoot.position = Vector3.Lerp(old, target, 1f - Mathf.Exp(-14f * frame));
         Vector3 observed = (characterRoot.position - old) / Mathf.Max(frame, 0.001f);
         Vector3 flatObs = new Vector3(observed.x, 0f, observed.z);
-        velocity = Vector3.Lerp(velocity, Vector3.ClampMagnitude(flatObs, 6f), 0.25f);
+        velocity = Vector3.Lerp(velocity, Vector3.ClampMagnitude(flatObs, 6f), 1f - Mathf.Exp(-17f * frame));
         characterRoot.rotation = Quaternion.Slerp(characterRoot.rotation, Quaternion.Euler(0f, state.yaw, 0f), Mathf.Clamp01(14f * frame));
 
         crouchWeight = Mathf.MoveTowards(crouchWeight, state.crouching ? 1f : 0f, frame / 0.18f);
         aimWeight = Mathf.MoveTowards(aimWeight, state.aiming ? 1f : 0f, frame / 0.18f);
         sprintWeight = Mathf.InverseLerp(3.6f, 5.1f, velocity.magnitude);
+        landTimer = state.grounded && !grounded ? .18f : Mathf.Max(0f, landTimer-frame);
         grounded = state.grounded;
 
         WeaponSpec spec = SandboxWeaponCatalog.Get(state.weapon);
@@ -598,6 +578,7 @@ public sealed class HumanoidSandbox : MonoBehaviour
             SprintWeight = sprintWeight,
             Grounded = grounded,
             VerticalVel = observed.y,
+            LandTimer = landTimer,
             Reloading = reloading,
             ReloadClip = spec != null ? spec.reloadClip : null,
             ReloadNormalized = reloadNorm,
@@ -608,27 +589,20 @@ public sealed class HumanoidSandbox : MonoBehaviour
         animGraph.Evaluate(animState, frame);
         float spineW = stance > 0 && !meleeing && !reloading ? Mathf.Lerp(0.20f, 1f, weaponAim) * (1f - sprintWeight) : 0f;
         retargeter.Apply(frame, state.pitch, spineW, grounded);
-        ApplyDodgePose(state);
-
-        bool visible = state.hp > 0;
-        weaponView.UpdatePlacement(retargeter, visible, reloading, reloadNorm, weaponAim, Vector2.zero, frame);
-
-        bool wantIK = visible && stance > 0 && !reloading && !meleeing && sprintWeight < 0.35f && state.dodge <= 0f;
-        leftHandIKWeight = reloading ? 0f : Mathf.MoveTowards(leftHandIKWeight, wantIK ? 1f : 0f, frame * 12f);
-        if (leftHandIKWeight > 0.005f && weaponView.TryGetLeftHandTarget(weaponAim, out Vector3 lhPos))
-            retargeter.SolveLeftHandIK(lhPos, leftHandIKWeight);
-        PlayShotEffects(visible);
+        FinishPose(state, animState, state.hp > 0, Vector2.zero, frame);
     }
 
-    private void ApplyDodgePose(SandboxCombatant state)
+    private void FinishPose(SandboxCombatant state, in SandboxAnimState pose, bool visible, Vector2 turn, float frame)
     {
-        if (state == null || state.dodge <= 0f) return;
-        float progress = 1f - Mathf.Clamp01(state.dodge);
-        Vector3 axis = Quaternion.Euler(0f, state.dodgeYaw, 0f) * Vector3.right;
-        Vector3 center = characterRoot.position + Vector3.up * 0.78f;
-        Quaternion roll = Quaternion.AngleAxis(360f * progress, axis);
-        Transform visual = character.transform;
-        visual.SetPositionAndRotation(center + roll * (visual.position - center), roll * visual.rotation);
+        bool busy = pose.Reloading || pose.Swapping || pose.Meleeing;
+        float gesture = retargeter.ApplyActions(state, frame, busy);
+        float grip = visible && pose.Stance > 0 && !busy
+            ? 1f - Mathf.SmoothStep(0f, 1f, sprintWeight) : 0f;
+        leftHandIKWeight = pose.Reloading ? 0f : Mathf.MoveTowards(leftHandIKWeight, grip, frame * 12f);
+        weaponView.UpdatePlacement(retargeter, visible, pose.Reloading, pose.ReloadNormalized,
+            pose.AimWeight, turn, leftHandIKWeight, frame);
+        weaponView.ApplySupportGrip(retargeter, pose.AimWeight, leftHandIKWeight * (1f - gesture));
+        PlayShotEffects(visible);
     }
 
     private void LateUpdate()

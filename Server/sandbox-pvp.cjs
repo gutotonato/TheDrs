@@ -80,6 +80,20 @@ function warmBuildCache() {
 }
 warmBuildCache();
 
+// Bind Unity's generated HTML to the same snapshot as the compressed files.
+// A rebuild reuses Web.wasm, Web.data and both JS filenames.
+const indexPath = path.join(webRoot, "index.html");
+function versionedIndex() {
+  if (!fs.existsSync(indexPath)) return null;
+  let html = fs.readFileSync(indexPath, "utf8");
+  for (const [file, asset] of precompressed) {
+    const name = "/" + path.basename(file);
+    html = html.replaceAll(JSON.stringify(name), JSON.stringify(name + "?v=" + asset.etag.slice(1, -1)));
+  }
+  return Buffer.from(html);
+}
+const indexBody = versionedIndex();
+
 // 3 Training Range Targets: Close (8m), Mid Strafing (18m), Far Sniper Target (34m)
 const practiceTargets = [
   { id: "target-close", character: 1, weapon: 1, holster: 9, baseX: -2.2, x: -2.2, y: 0, z: 8, yaw: 180, pitch: 0, hp: 100, spawn: 1, strafe: 0, speed: 0, crouching: false, aiming: false },
@@ -540,6 +554,15 @@ const server = http.createServer((request, response) => {
     filename = path.resolve(webRoot, "." + decodeURIComponent(uri.pathname === "/" ? "/index.html" : uri.pathname));
   } catch { response.writeHead(400).end(); return; }
   if (!filename.startsWith(webRoot + path.sep)) { response.writeHead(404).end(); return; }
+  if (filename === indexPath && indexBody) {
+    response.writeHead(200, {
+      "Content-Type": mime[".html"],
+      "Cache-Control": "no-store",
+      "Content-Length": indexBody.length,
+    });
+    response.end(request.method === "HEAD" ? undefined : indexBody);
+    return;
+  }
   const cached = precompressed.get(filename);
   if (cached) {
     const accept = String(request.headers["accept-encoding"] || "");
@@ -550,7 +573,8 @@ const server = http.createServer((request, response) => {
       "Content-Type": cached.type,
       "ETag": etag,
       "Last-Modified": cached.mtime,
-      "Cache-Control": "public, max-age=3600, must-revalidate",
+      "Cache-Control": uri.searchParams.get("v") === cached.etag.slice(1, -1)
+        ? "public, max-age=3600, immutable" : "no-cache",
       "Vary": "Accept-Encoding",
     };
     if (enc) headers["Content-Encoding"] = enc;
