@@ -6,6 +6,9 @@ r"""Build the AAA Forte do Golf 3D scene combining:
 Run inside Blender:
   blender --background --factory-startup "C:\Users\gusta\Downloads\Mapa reconstruído.blend" \
     --python Tools/build_fortedogolf_aaa.py -- Assets/Resources/TheDrs/Maps/reconstruido.json Builds/ForteDoGolf_AAA.blend
+
+Refresh ClubShade and ClubProbe after changing the pool, furniture or architecture:
+  blender --background --factory-startup --python-exit-code 1 --python Tools/bake_club.py
 """
 import json
 import math
@@ -25,6 +28,7 @@ CLEAN_TOWER_BLEND = Path(r"C:\Users\gusta\.gemini\antigravity\brain\07189de6-920
 # Surface enum in SandboxMatchView.cs:
 # 0=Wall, 1=Floor, 2=Wood, 3=Metal, 4=Bricks, 5=Tiles, 6=Terrain, 7=Water, 8=Glass, 9=Emissive,
 # 10=PedraPortuguesa, 11=Intertravado, 12=Bark, 13=PalmBark, 14=Leaf, 15=SkateConcrete, 16=Soil, 17=FenceMesh
+# 18=RoadPaint, 19=Pond, 20=ClubGlass, 21=ClayRoof, 22=Concrete, 23=Mosaic, 24=Terrace, 25=Thatch
 SURFACE_TEXTURES = {
     0: "ConcreteWall.jpg",
     1: "PisoPlaca.png",
@@ -91,8 +95,12 @@ MATERIAL_SPEC = {
     "Vidro Clube":        (20, (112, 153, 164)),
     "Telha Clube":        (21, (213, 124, 81)),
     "Junta":              (15, (144, 139, 130)),
-    "Marfim":             (15, (232, 226, 211)),
-    "Caixilho":           (15, (252, 250, 241)),
+    "Marfim":             (22, (215, 214, 207)),
+    "Pastilha":           (23, (64, 149, 174)),
+    "Ilha Clube":         ( 2, (220, 175, 135)),
+    "Solario":            (24, (227, 215, 193)),
+    "Coroamento":         (24, (246, 234, 210)),
+    "Caixilho":           (22, (252, 250, 241)),
     "Freijo":             ( 2, (224, 139,  81)),
     "Porcelanato":        ( 1, (153, 147, 136)),
     "Deck Clube":         ( 2, (209, 164, 136)),
@@ -106,7 +114,7 @@ MATERIAL_SPEC = {
     "Cobertura":          ( 3, (186, 190, 194)),
     "Telhado":            ( 4, (192,  94,  58)),
     "Palha":              ( 2, (196, 166, 112)),
-    "Palha Escura":       (14, ( 62,  48,  38)),  # Dark Hawaiian piaçava thatch (Pool Wet-Bar!)
+    "Palha Escura":       (25, (174, 136, 94)),  # Dark Hawaiian piaçava thatch (Pool Wet-Bar!)
     "Lona Branca":        ( 0, (240, 242, 246)),  # Bright white tensile canvas tent
     "Tijolo":             ( 4, (188,  98,  68)),
     "Pedra":              ( 4, (148, 146, 134)),
@@ -906,13 +914,15 @@ def grade_club(terrain):
             vertex.co = inv @ p
     # Carry the stone terrace right to the irregular adult pool lip.
     # Reuse the deck triangles to keep the original opening and height.
-    stone = me.materials.find("Piso Placa")
+    stone = me.materials.find("Solario")
     if stone < 0:
         stone = len(me.materials)
-        me.materials.append(get_or_create_blender_mat("Piso Placa"))
+        me.materials.append(get_or_create_blender_mat("Solario"))
     for f in me.polygons:
         p = mw @ f.center
         x,y = rot2d(p.x-CLUB_ORIGIN[0],p.y-CLUB_ORIGIN[1],-CLUB_YAW)
+        if -81 < p.x < -45 and -1 < p.y < 41 and me.materials[f.material_index].name in ("Piso Placa","Deck","Borda piscina"):
+            f.material_index = stone
         if -22 < x < 0 and -16 < y < 1 and me.materials[f.material_index].name.startswith("Grama"):
             f.material_index = stone
     me.update()
@@ -1291,12 +1301,68 @@ def build_casa_clube(gb):
                 pass
 
 
+def rebuild_adult_pool():
+    # Surveyed deck boundary, clockwise. Fillet the inside of the coping and
+    # retain the exact outer lip so the adjoining terrain has no open seams.
+    outer = [mathutils.Vector(v) for v in [
+        (-75.5,23),(-69,28),(-61.5,29.5),(-59.5,37),(-53.5,36),(-46.5,30.5),
+        (-48.5,23),(-55,19.5),(-56.5,13.5),(-52,9),(-54.5,3.5),(-60.5,1.5),
+        (-64.5,6.5),(-66,12),(-73,12),(-77.5,16.5)]]
+    def inward(a,b):
+        d = (b-a).normalized()
+        return mathutils.Vector((d.y,-d.x))
+    controls = []
+    for i,p in enumerate(outer):
+        a,b = inward(outer[i-1],p),inward(p,outer[(i+1)%len(outer)])
+        controls.append(p + (a+b) * (.65 / (1+a.dot(b))))
+    rim = []
+    for i,p in enumerate(controls):
+        a,b = controls[i-1],controls[(i+1)%len(outer)]
+        radius = .40 if (p-a).cross(b-p)<0 else .12
+        for j in range(14):
+            t=j/14
+            q=p.lerp(a,radius)*(1-t)**2 + p*(2*t*(1-t)) + p.lerp(b,radius)*t*t
+            edge=outer[i].lerp(outer[i-1] if t<.5 else outer[(i+1)%len(outer)],radius*abs(2*t-1))
+            rim.append((q,edge))
+        for j in range(1,5):
+            t=radius+(.5-radius)*j/4
+            rim.append((p.lerp(b,t),outer[i].lerp(outer[(i+1)%len(outer)],t)))
+    obj = bpy.data.objects["Piscina principal"]
+    me = bpy.data.meshes.new("Piscina curva")
+    for name in ("Piscina","Pastilha","Coroamento","Solario"):
+        me.materials.append(get_or_create_blender_mat(name))
+    vertices, faces, materials = [], [], []
+    for i,(q,edge) in enumerate(rim):
+        normal = inward(rim[i-1][0],rim[(i+1)%len(rim)][0])
+        for xy,z in [(q,19.55),(q,20.70),(q,20.986),(q-normal*.035,21.017),
+                     (q-normal*.31,21.017),(edge,20.985)]:
+            vertices.append((*xy,z))
+        for k,mat in enumerate((1,1,2,2,3)):
+            a,b = 6*i+k,6*((i+1)%len(rim))+k
+            faces.append((a,b,b+1,a+1))
+            materials.append(mat)
+    # Close the small height difference to the original sloping terrace.
+    start = len(vertices)
+    for i,(_,edge) in enumerate(rim):
+        j=(i+1)%len(rim)
+        vertices.append((*edge,20.70))
+        faces.append((6*i+5,6*j+5,start+j,start+i))
+        materials.append(3)
+    # Tessellate the concave surface once. The solid bed uses these exact triangles.
+    poly=[mathutils.Vector((*q,0)) for q,_ in reversed(rim)]
+    for tri in mathutils.geometry.tessellate_polygon([poly]):
+        faces.append(tuple(6*(len(rim)-1-j)+1 for j in tri))
+        materials.append(0)
+    me.from_pydata(vertices,[],faces)
+    for face,mat in zip(me.polygons,materials):
+        face.material_index=mat
+    me.update()
+    obj.data=me
+    obj.matrix_world=mathutils.Matrix.Identity(4)
+
+
 def build_pool_resort_details(gb, terrain_bvh):
-    """Build:
-      1) Arched wooden footbridge with X-braced dark timber railings SEPARATING Piscina Infantil & Piscina Adulta (NO water connection!).
-      2) Authentic Hawaiian Poolside Wet-Bar (Quiosque de Piaçava Escura) with single central timber post,
-         chest-deep sunken pit with descending stone steps, curved black granite bar counter & submerged pool stools!
-    """
+    """Bridge, furnished sun terrace and shaded island between the pools."""
     # Both source basins are open underneath. Reuse the triangulated
     # surface outline for a solid bed, preserving every concave corner.
     for name,depth in (("Piscina menor",.55),("Piscina principal",1.15)):
@@ -1310,7 +1376,7 @@ def build_pool_resort_details(gb, terrain_bvh):
                 floor.append(gb.bm.verts.new((p.x,p.y,p.z-depth)))
             # Give each triangle thickness so Blender's normal repair
             # cannot flip an isolated floor away from downward casts.
-            bed = gb.mat("Borda piscina")
+            bed = gb.mat("Pastilha")
             under = [gb.bm.verts.new((v.co.x,v.co.y,v.co.z-.08)) for v in floor]
             gb.bm.faces.new(floor).material_index = bed
             gb.bm.faces.new(under[::-1]).material_index = bed
@@ -1393,43 +1459,55 @@ def build_pool_resort_details(gb, terrain_bvh):
             add_beam(rail_r_mid[i], rail_r_top[i + 2], 0.06)
             add_beam(rail_r_top[i], rail_r_mid[i + 2], 0.06)
 
-    # 3. Authentic Hawaiian Poolside Wet-Bar (Quiosque de Piaçava Escura — matches close-up reference photo!)
-    # Single thick dark timber central column, chest-deep sunken pit (1.05m) with 4 stone steps, curved black granite counter & submerged stools!
+    # Circular timber peninsula with open seating below one thatched parasol.
     tk_o = (-53.8, 14.3, 20.98)
     tk_yaw = math.radians(15.0)
-    pit_z = tk_o[2] - 1.05
-    # Sunken wet-bar floor & tiled white walls
-    gb.add_box(local_to_world(tk_o, tk_yaw, 0.0, 0.0, -1.10), (2.7, 2.1, 0.14), "Borda piscina", tk_yaw)
-    gb.add_box(local_to_world(tk_o, tk_yaw, 0.0,  1.05, -0.52), (2.8, 0.16, 1.08), "Fachada Branca", tk_yaw)
-    gb.add_box(local_to_world(tk_o, tk_yaw, 0.0, -1.05, -0.52), (2.8, 0.16, 1.08), "Fachada Branca", tk_yaw)
-    gb.add_box(local_to_world(tk_o, tk_yaw, -1.35, 0.0, -0.52), (0.16, 2.2, 1.08), "Fachada Branca", tk_yaw)
-    # 4 crisp descending stone steps entering from the deck side (+lx) down to chest-depth!
-    for st in range(4):
-        sx = 1.25 - st * 0.34
-        sz = -0.15 - st * 0.25
-        gb.add_box(local_to_world(tk_o, tk_yaw, sx, 0.0, sz), (0.38, 1.35, 0.26), "Borda piscina", tk_yaw)
-    # Curved/straight black granite wet-bar counter along the pool edge (-lx) + submerged pool stools!
-    gb.add_box(local_to_world(tk_o, tk_yaw, -1.38, 0.0, 0.10), (0.72, 2.65, 0.12), "Metal Escuro", tk_yaw)
-    for sy in (-0.95, -0.32, 0.32, 0.95):
-        gb.add_cylinder(local_to_world(tk_o, tk_yaw, -2.05, sy, -0.45), 0.22, 0.22, 0.10, 10, "Borda piscina")
-    # Low lush hedge planter behind the wet-bar counter
-    gb.add_box(local_to_world(tk_o, tk_yaw, 0.0, 1.35, 0.28), (2.8, 0.55, 0.56), "Sebe", tk_yaw)
-    # SINGLE thick dark-wood central column rising from the bar counter
-    gb.add_cylinder(local_to_world(tk_o, tk_yaw, -0.95, 0.0, -1.05), 0.18, 0.16, 3.75, 10, "Madeira Escura")
+    gb.add_cylinder(local_to_world(tk_o, tk_yaw, -.95, 0., -.06), .144, .117, 3., 16, "Madeira Escura")
     # Lush multi-tiered dark Hawaiian thatched piaçava roof (Palha Escura — thick flared shaggy eaves!)
     rc = local_to_world(tk_o, tk_yaw, -0.95, 0.0, 2.38)
     gb.add_cylinder((rc[0], rc[1], rc[2] - 0.12), 3.35, 3.15, 0.36, 16, "Palha Escura")  # thick shaggy overhanging fringe!
     gb.add_cylinder((rc[0], rc[1], rc[2] + 0.18), 3.22, 1.55, 0.98, 16, "Palha Escura")  # broad curved mid-tier
     gb.add_cylinder((rc[0], rc[1], rc[2] + 1.10), 1.60, 0.14, 0.95, 14, "Palha Escura")  # pointed Hawaiian peak
 
-    # 4. Poolside umbrellas & sun loungers around the wooden deck
-    for ux, uy in [(-72.0, 26.0), (-68.0, 6.0)]:
-        loc, _, _, _ = terrain_bvh.ray_cast((ux, uy, 200.0), (0, 0, -1), 400.0)
-        uz = loc.z if loc else 21.0
-        gb.add_cylinder((ux, uy, uz), 0.06, 0.06, 2.3, 6, "Metal Branco")
-        gb.add_cylinder((ux, uy, uz + 2.1), 1.65, 0.1, 0.55, 8, "Fachada Branca")
-        gb.add_box((ux + 0.9, uy, uz + 0.25), (0.75, 1.9, 0.16), "Fachada Branca", 0.4)
-        gb.add_box((ux - 0.9, uy, uz + 0.25), (0.75, 1.9, 0.16), "Fachada Branca", 0.4)
+    for j in range(56):
+        a = math.tau*j/56
+        gb.add_box((-53.65+3.65*math.cos(a),14.45+3.65*math.sin(a),21.045),
+                   (.145,.417,.048),"Coroamento",a)
+    # Low planting rings around the pool palms, clear of the paths.
+    for x,y in [(-69.7,29.8),(-64.,32.8),(-73.5,10.),(-50.7,18.)]:
+        h=terrain_bvh.ray_cast((x,y,100.),(0,0,-1))[0].z
+        gb.add_cylinder((x,y,h-.07),.94,.94,.16,28,"Coroamento")
+        gb.add_cylinder((x,y,h+.09),.85,.85,.025,28,"Terra")
+        for k in range(14):
+            a=math.tau*k/14
+            gb.add_icosphere((x+.58*math.cos(a),y+.58*math.sin(a),h+.21),.26,
+                             "Trepadeira",2,(1.,1.,.65+.28*math.sin(k*2.4)))
+    # Furniture follows the dry perimeter of the basin.
+    for x,y,yaw,count in [(-73.,28.8,-.55,4),(-67.,31.3,-.22,4),(-69.,9.8,3.14,3)]:
+        def part(u,v,z,w,d,h,mat,pitch=0):
+            gb.add_box(local_to_world((x,y,21.),yaw,u,v,z),(w,d,h),mat,yaw,pitch)
+        for j in range(count):
+            u=(j-(count-1)/2)*1.16
+            for side in (-.31,.31):
+                part(u+side,0,.32,.055,1.87,.068,"Caixilho")
+                for v in (-.72,.72):
+                    part(u+side,v,.15,.055,.085,.33,"Caixilho")
+                part(u+side,.68,.63,.05,.92,.065,"Caixilho",.83)
+            for k in range(11):
+                part(u,-.91+k*.12,.374,.65,.107,.048,"Caixilho")
+            for k in range(7):
+                part(u,.36+k*.098,.43+k*.107,.65,.121,.05,"Caixilho",.83)
+    # Rounded timber apron at the bar, integrated into the bridge landing.
+    gb.add_cylinder((-53.65,14.45,20.57),3.68,3.68,.474,56,"Ilha Clube")
+    for x,y in [(-55.65,15.8),(-52.8,16.5),(-70.2,31.1),(-66.1,9.2)]:
+        for r,z,h in ((.26,21.,.05),(.05,21.04,.66),(.48,21.69,.065)):
+            gb.add_cylinder((x,y,z),r,r,h,20,"Trama")
+        for side in (-1,1):
+            gb.add_box((x+side*.78,y,21.44),(.42,.47,.064),"Trama")
+            gb.add_box((x+side*.97,y,21.69),(.046,.47,.49),"Trama")
+            for dx in (-.17,.17):
+                for dy in (-.19,.19):
+                    gb.add_box((x+side*.78+dx,y+dy,21.21),(.032,.032,.42),"Metal Escuro")
 
 
 # The channel crosses paths 2 and 25 transversely, then winds between
@@ -1985,7 +2063,8 @@ def build_plazas_playgrounds_portaria_and_markings(gb, fdg_b, terrain_bvh, route
 
 def build_tropical_palms(gb, terrain_bvh, paving):
     palm_spots = [
-        (-32.5, 15.5, 11.5), (-48.0, 39.0, 12.0), (-75.0, 16.0, 10.5), (-32.0, 5.0, 11.0),
+        (-32.5, 15.5, 11.5), (-48.0, 39.0, 12.0), (-78.6, 19., 10.5), (-31.1, 3.6, 11.0),
+        (-69.7, 29.8, 9.2), (-64., 32.8, 8.4), (-73.5, 10., 9.6), (-50.7, 18., 9.1),
         (-24.0, 42.0, 12.5), (-5.0, 32.0, 11.0), (-95.5, 43.2, 13.0), (-92.5, 40.8, 12.5),
         (-74.0, 110.0, 11.5), (-56.0, 96.0, 12.0), (-36.0, 76.0, 11.0), (-18.0, 58.0, 12.0),
         (2.0, 35.0, 11.5), (14.0, 11.0, 12.5), (34.0, -12.0, 11.0), (58.0, -28.0, 12.0),
@@ -2300,8 +2379,6 @@ def run_build(json_out: Path, blend_out: Path):
     carve_pond(terrain)
     grade_club(terrain)
     flatten_terrain_plateau(terrain, CLUB_ORIGIN[:2], CLUB_YAW, 3.38, 8.42, 20.36, margin=.62)
-    # Carve sunken Hawaiian wet-bar pit (~1.05m chest-deep!) beneath the poolside bar (NO water channel between pools!)
-    carve_wetbar_pit(terrain, (-53.8, 14.3), math.radians(15.0), half_w=1.45, half_l=1.15, depth=1.05)
     # Carve recessed figure-8 peanut cavity for Pista de Skate bowl so zero grass pokes into either lobe!
     carve_skate_bowl_cavity(terrain)
     bpy.context.view_layer.update()
@@ -2451,6 +2528,7 @@ def run_build(json_out: Path, blend_out: Path):
 
     # 6. Build Pool Resort Props
     pool_gb = GeoBuilder("Piscinas_Resort_Props", aaa_col)
+    rebuild_adult_pool()
     build_pool_resort_details(pool_gb, terrain_bvh)
     pool_props_obj = pool_gb.finalize()
 

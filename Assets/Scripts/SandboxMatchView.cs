@@ -151,7 +151,7 @@ internal sealed class SandboxMatchView
         {
             MapMaterial(surface, "ConcreteWall", 3.6f, 0f, 0.12f, 18f),
             MapMaterial(surface, "PisoPlaca", 2.8f, 0f, 0.22f, 32f),
-            MapMaterial(surface, "Wood", 1.5f, 0f, 0.20f, 26f),
+            MapMaterial(surface, "Wood", 1.5f, .25f, 0.20f, 26f),
             MapMaterial(surface, "Metal", 2.2f, 0f, 0.55f, 56f),
             MapMaterial(surface, "Bricks", 2.4f, 0f, 0.14f, 18f),
             MapMaterial(surface, "Tiles", 2.0f, 0f, 0.28f, 38f),
@@ -171,7 +171,17 @@ internal sealed class SandboxMatchView
             MapMaterial(Resources.Load<Shader>("TheDrs/Maps/PondSurface"), null, 1f, 0f, 0f, 1f),
             MapMaterial(Resources.Load<Shader>("TheDrs/Maps/ClubGlass"), null, 1f, 0f, 0f, 1f),
             MapMaterial(surface, "ConcretoLiso", 1.6f, -3f, .09f, 12f),
+            MapMaterial(surface, null, 1f, -4f, .026f, 9f), // cast concrete
+            MapMaterial(surface, null, 1f, -5f, .22f, 38f), // pool mosaic
+            MapMaterial(surface, null, 1f, -6f, .065f, 21f), // terrace
+            MapMaterial(surface, null, 1f, -7f, .025f, 9f), // thatch
         };
+
+        Texture2D shade = Resources.Load<Texture2D>("TheDrs/Maps/Textures/ClubShade");
+        foreach (Material mat in mapMaterials)
+            if (mat.shader == surface) mat.SetTexture("_ClubShade", shade);
+        mapMaterials[(int)Surface.Water].SetTexture("_ClubProbe",
+            Resources.Load<Texture2D>("TheDrs/Maps/Textures/ClubProbe"));
 
         Shader skyShader = Resources.Load<Shader>("TheDrs/Maps/SkyDome");
         skyMaterial = skyShader != null ? new Material(skyShader) : null;
@@ -200,7 +210,8 @@ internal sealed class SandboxMatchView
         mintMaterial = new Material(unlit) { color = new Color(0.42f, 0.93f, 0.74f) };
         splashMaterial = new Material(Resources.Load<Shader>("TheDrs/Maps/Spray")) { color = new Color(0.84f, 0.96f, 1.0f, 0.9f) };
         rainMaterial = new Material(unlit) { color = new Color(0.76f, 0.84f, 0.94f, 0.75f) };
-        leafMaterial = new Material(unlit) { color = new Color(0.55f, 0.78f, 0.36f, 0.9f) };
+        leafMaterial = new Material(splashMaterial) { color = new Color(.44f, .56f, .21f, .85f) };
+        leafMaterial.SetFloat("_Leaf", 1f);
 
         ApplyWeather(0);
     }
@@ -881,7 +892,11 @@ internal sealed class SandboxMatchView
         lm.simulationSpace = ParticleSystemSimulationSpace.World;
         lm.startLifetime = new ParticleSystem.MinMaxCurve(4.5f, 7.5f);
         lm.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 1.1f);
-        lm.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.16f);
+        lm.startSize = new ParticleSystem.MinMaxCurve(.06f, .12f);
+        lm.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        var spin = leafVfx.rotationOverLifetime;
+        spin.enabled = true;
+        spin.z = 1.3f;
         lm.gravityModifier = 0.04f;
         lm.maxParticles = 90;
         var lem = leafVfx.emission;

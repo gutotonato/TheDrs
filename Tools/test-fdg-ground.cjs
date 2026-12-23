@@ -62,3 +62,10 @@ test("club terrace, gym and pool gate have clear pedestrian routes", () => {
     }
   }
 });
+
+test("the circular pool deck carries players across the former bar pit", () => {
+  for (let x = -57; x <= -51; x += 0.1) {
+    const h = groundY(room, {x, y:1.3, z:14.45}, 6, null);
+    assert.ok(h !== null && Math.abs(h - 1.044) < .01, `Missing deck at x=${x}`);
+  }
+});

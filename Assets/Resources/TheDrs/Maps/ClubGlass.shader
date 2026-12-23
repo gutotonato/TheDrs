@@ -36,8 +36,10 @@ Shader "TheDrs/ClubGlass"
                 float horizon = smoothstep(-.09,.16,r.y);
                 float3 reflection = lerp(float3(.082,.14,.104),_TheDrsSkyColor.rgb,horizon);
                 float sun = pow(saturate(dot(r,_TheDrsSunDir.xyz)),120.);
-                float3 col = lerp(float3(.075,.15,.17),reflection,.45+.55*grazing);
-                return fixed4(col+sun*_TheDrsSunColor.rgb,.41+.44*grazing+.08*_TheDrsRain);
+                float trees = smoothstep(.08,.14,r.y + .025*sin(r.x*43.)+.017*cos(r.z*91.));
+                reflection *= lerp(float3(.42,.52,.45),float3(.94,.97,1.),trees);
+                float3 col = lerp(float3(.078,.12,.132),reflection,.39+.55*grazing);
+                return fixed4(col+sun*_TheDrsSunColor.rgb,.61+.30*grazing+.08*_TheDrsRain);
             }
             ENDCG
         }
