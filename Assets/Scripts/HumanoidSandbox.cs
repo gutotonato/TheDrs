@@ -255,7 +255,8 @@ public sealed class HumanoidSandbox : MonoBehaviour
         }
 
         bool raised = Time.unscaledTime < raiseWeaponUntil;
-        shotAimWeight = Mathf.MoveTowards(shotAimWeight, raised ? 0.9f : 0f, frame * (raised ? 14f : 3.8f));
+        // The very first muzzle flash must already use the firing pose.
+        shotAimWeight = raised ? 1f : Mathf.MoveTowards(shotAimWeight, 0f, frame * 4.6f);
         return Mathf.Max(aimWeight, shotAimWeight);
     }
 
@@ -369,7 +370,16 @@ public sealed class HumanoidSandbox : MonoBehaviour
         Quaternion camHeading = Quaternion.Euler(0f, cameraYaw, 0f);
         Vector3 targetVel = camHeading * new Vector3(input.x, 0f, input.y) * speed;
         float accel = input.sqrMagnitude > 0.001f ? (grounded ? 16f : 5.5f) : (grounded ? 21f : 2.5f);
-        velocity = Vector3.MoveTowards(velocity, targetVel, accel * frame);
+        if (wantSprint && grounded && velocity.sqrMagnitude > .01f)
+        {
+            // Redirect momentum with the planted stride instead of drifting
+            // sideways while the avatar has already turned.
+            float angle = Vector3.SignedAngle(velocity, targetVel, Vector3.up);
+            float turn = Mathf.Clamp(angle, -485f * frame, 485f * frame);
+            float pace = Mathf.MoveTowards(velocity.magnitude, speed, accel * frame);
+            velocity = Quaternion.AngleAxis(turn, Vector3.up) * velocity.normalized * pace;
+        }
+        else velocity = Vector3.MoveTowards(velocity, targetVel, accel * frame);
         if (drivingCar) velocity = Vector3.zero;
 
         // Character rotation: faces camera aim when armed/aiming/moving; faces run direction when sprinting!
@@ -377,8 +387,8 @@ public sealed class HumanoidSandbox : MonoBehaviour
         if (aiming || input.sqrMagnitude > 0.001f || (armed && Cursor.lockState == CursorLockMode.Locked))
         {
             Quaternion targetRot = camHeading;
-            if (wantSprint && targetVel.sqrMagnitude > 0.01f)
-                targetRot = Quaternion.LookRotation(targetVel);
+            if (wantSprint && velocity.sqrMagnitude > .01f && Time.unscaledTime >= raiseWeaponUntil)
+                targetRot = Quaternion.LookRotation(velocity);
             float turnSpeed = aiming ? 820f : 580f;
             characterRoot.rotation = Quaternion.RotateTowards(characterRoot.rotation, targetRot, turnSpeed * frame);
         }
@@ -480,7 +490,7 @@ public sealed class HumanoidSandbox : MonoBehaviour
         if (stance > 0 && !swapping && !meleeing)
         {
             float baseTrack = reloading ? 0f : Mathf.Lerp(0.20f, 1f, weaponAim);
-            spineWeight = baseTrack * (1f - sprintWeight);
+            spineWeight = baseTrack * (1f - sprintWeight * (1f - weaponAim));
         }
         retargeter.Apply(frame, cameraPitch, spineWeight, grounded);
         FinishPose(state, animState, combat == null || !combat.IsDead, frameTurnDelta, frame);
@@ -587,7 +597,7 @@ public sealed class HumanoidSandbox : MonoBehaviour
         };
 
         animGraph.Evaluate(animState, frame);
-        float spineW = stance > 0 && !meleeing && !reloading ? Mathf.Lerp(0.20f, 1f, weaponAim) * (1f - sprintWeight) : 0f;
+        float spineW = stance > 0 && !meleeing && !reloading ? Mathf.Lerp(0.20f, 1f, weaponAim) * (1f - sprintWeight * (1f - weaponAim)) : 0f;
         retargeter.Apply(frame, state.pitch, spineW, grounded);
         FinishPose(state, animState, state.hp > 0, Vector2.zero, frame);
     }
@@ -596,9 +606,16 @@ public sealed class HumanoidSandbox : MonoBehaviour
     {
         bool busy = pose.Reloading || pose.Swapping || pose.Meleeing;
         float gesture = retargeter.ApplyActions(state, frame, busy);
+        if (!busy && pose.Stance > 0 && !retargeter.Rolling && pose.AimWeight > .001f)
+        {
+            Quaternion aim = remote ? Quaternion.Euler(state.pitch, state.yaw, 0f)
+                : Quaternion.Euler(cameraPitch, cameraYaw, 0f);
+            retargeter.AlignBarrel(aim * Vector3.forward, pose.AimWeight);
+        }
         float grip = visible && pose.Stance > 0 && !busy
-            ? 1f - Mathf.SmoothStep(0f, 1f, sprintWeight) : 0f;
+            ? 1f - Mathf.SmoothStep(0f, 1f, sprintWeight) * (1f - pose.AimWeight) : 0f;
         leftHandIKWeight = pose.Reloading ? 0f : Mathf.MoveTowards(leftHandIKWeight, grip, frame * 12f);
+        if (!busy && shotAimWeight >= .99f) leftHandIKWeight = grip;
         weaponView.UpdatePlacement(retargeter, visible, pose.Reloading, pose.ReloadNormalized,
             pose.AimWeight, turn, leftHandIKWeight, frame);
         weaponView.ApplySupportGrip(retargeter, pose.AimWeight, leftHandIKWeight * (1f - gesture));

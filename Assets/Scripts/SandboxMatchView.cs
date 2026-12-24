@@ -36,6 +36,24 @@ internal sealed class SandboxMatchView
     {
         public string name;
         public float x, y, z, rx, rz, depth;
+        public float[] outline;
+
+        public bool Contains(Vector3 point)
+        {
+            float dx = (point.x - x) / Mathf.Max(.5f, rx);
+            float dz = (point.z - z) / Mathf.Max(.5f, rz);
+            if (dx * dx + dz * dz > 1f) return false;
+            if (outline == null || outline.Length < 6) return true;
+            bool inside = false;
+            for (int i = 0, j = outline.Length - 2; i < outline.Length; j = i, i += 2)
+            {
+                float a = outline[i + 1], b = outline[j + 1];
+                if ((a > point.z) != (b > point.z) &&
+                    point.x < outline[i] + (point.z - a) * (outline[j] - outline[i]) / (b - a))
+                    inside = !inside;
+            }
+            return inside;
+        }
     }
 
     [Serializable]
@@ -911,9 +929,7 @@ internal sealed class SandboxMatchView
         for (int i = 0; i < waterZones.Count; i++)
         {
             WaterZoneData z = waterZones[i];
-            float dx = (playerPos.x - z.x) / Mathf.Max(0.5f, z.rx);
-            float dz = (playerPos.z - z.z) / Mathf.Max(0.5f, z.rz);
-            if (dx * dx + dz * dz <= 1.0f && playerPos.y <= z.y + 0.18f && playerPos.y >= z.y - z.depth - 0.8f)
+            if (z.Contains(playerPos) && playerPos.y <= z.y + 0.18f && playerPos.y >= z.y - z.depth - 0.8f)
             {
                 surfaceY = z.y;
                 submergeDepth = Mathf.Clamp(z.y - playerPos.y + 0.18f, 0.08f, z.depth);

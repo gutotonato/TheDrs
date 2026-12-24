@@ -427,6 +427,17 @@ internal sealed class SandboxRetargeter
         visualRoot.position += root.up * ((root.position.y-floor)*tuck);
     }
 
+    public void AlignBarrel(Vector3 direction, float aim)
+    {
+        if (!spine || !spine2 || !TryGetWeaponSocket(out _, out Quaternion rotation)) return;
+        // Cancel residual pelvic twist and banking from the locomotion clip.
+        Quaternion delta = Quaternion.FromToRotation(rotation * Vector3.forward, direction);
+        float blend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, aim));
+        Quaternion correction = Quaternion.RotateTowards(Quaternion.identity, delta, 65f);
+        spine.rotation = Quaternion.Slerp(Quaternion.identity, correction, .45f * blend) * spine.rotation;
+        spine2.rotation = Quaternion.Slerp(Quaternion.identity, correction, .55f * blend) * spine2.rotation;
+    }
+
     // Seat a lowered long gun against the shoulder rather than swinging its
     // butt outwards around the trigger hand. Keep the animated ADS and pitch.
     public void LowReady(ref Vector3 socket, ref Quaternion rotation, float length, float aim, float weight)

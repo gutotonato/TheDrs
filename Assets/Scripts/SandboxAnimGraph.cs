@@ -86,6 +86,7 @@ internal sealed class SandboxAnimGraph
     private readonly AvatarMask upperBodyMask;
 
     // Upper-body action mixer
+    private readonly AnimationMixerPlayable aimMixer;
     private readonly AnimationMixerPlayable actionMixer;
     private readonly Dictionary<string, int> actionSlotByKey = new Dictionary<string, int>();
     private readonly List<AnimationClip> actionClips = new List<AnimationClip>();
@@ -162,12 +163,25 @@ internal sealed class SandboxAnimGraph
             upperBodyMask.SetTransformActive(i, path == upperSpinePath || path.StartsWith(upperSpinePath + "/"));
         }
 
-        layers = AnimationLayerMixerPlayable.Create(graph, 2);
+        // Airborne and sprint clips animate the legs independently of the firing pose.
+        aimMixer = AnimationMixerPlayable.Create(graph, 2);
+        for (int i = 0; i < 2; i++)
+        {
+            AnimationClip clip = stances[i + 1].Clips[A_IdleAim];
+            if (clip == null) continue;
+            var aim = AnimationClipPlayable.Create(graph, clip);
+            aim.SetSpeed(0d);
+            graph.Connect(aim, 0, aimMixer, i);
+        }
+        layers = AnimationLayerMixerPlayable.Create(graph, 3);
         graph.Connect(stanceMixer, 0, layers, 0);
-        graph.Connect(actionMixer, 0, layers, 1);
+        graph.Connect(aimMixer, 0, layers, 1);
+        graph.Connect(actionMixer, 0, layers, 2);
         layers.SetInputWeight(0, 1f);
         layers.SetInputWeight(1, 0f);
+        layers.SetInputWeight(2, 0f);
         layers.SetLayerMaskFromAvatarMask(1, upperBodyMask);
+        layers.SetLayerMaskFromAvatarMask(2, upperBodyMask);
 
         var output = AnimationPlayableOutput.Create(graph, "Humanoide", animator);
         output.SetSourcePlayable(layers);
@@ -305,12 +319,15 @@ internal sealed class SandboxAnimGraph
         float walkSpd = 1.65f;
         float jogSpd = 3.35f;
         float crouchSpd = 1.35f;
-        float sprintSpd = 5.35f;
+        // Only use the straight sprint clip when the actual travel agrees with
+        // the pelvis. Strafe and diagonal clips share the same footfall phase.
+        float alignment = desired.y / Mathf.Max(.01f, desired.magnitude);
+        float forward = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.72f, .99f, alignment));
 
         float effWalk = Mathf.Lerp(walkSpd, crouchSpd, state.CrouchWeight);
         float loco = Mathf.Clamp01(flatSpeed / (effWalk * 0.78f));
         float jog = Mathf.InverseLerp(walkSpd * 0.95f, jogSpd, flatSpeed) * (1f - state.CrouchWeight);
-        float sprintW = state.SprintWeight * (1f - state.CrouchWeight) * Mathf.InverseLerp(jogSpd * 0.8f, jogSpd + 0.8f, flatSpeed);
+        float sprintW = forward * state.SprintWeight * (1f - state.CrouchWeight) * Mathf.InverseLerp(jogSpd * 0.8f, jogSpd + 0.8f, flatSpeed);
 
         float stride = Mathf.Lerp(1.52f, 2.35f, jog);
         stride = Mathf.Lerp(stride, 1.28f, state.CrouchWeight);
@@ -332,6 +349,12 @@ internal sealed class SandboxAnimGraph
             UpdateStanceBank(stances[s], state, loco, jog, sprintW, dir0, dir1, dirSplit);
         }
 
+        float overrideWeight = Mathf.Max(state.SprintWeight,
+            state.Grounded ? Mathf.Clamp01(state.LandTimer / .18f) : 1f);
+        aimMixer.SetInputWeight(0, targetStance == 1 ? 1f : 0f);
+        aimMixer.SetInputWeight(1, targetStance == 2 ? 1f : 0f);
+        bool armed = targetStance > 0 && stances[targetStance].Clips[A_IdleAim] != null;
+        layers.SetInputWeight(1, armed ? overrideWeight * state.AimWeight : 0f);
         UpdateUpperBodyAction(state, dt);
         graph.Evaluate(dt);
     }
@@ -488,7 +511,7 @@ internal sealed class SandboxAnimGraph
             for (int i = 0; i < actionClips.Count; i++)
                 actionMixer.SetInputWeight(i, i == currentActionSlot ? 1f : 0f);
         }
-        layers.SetInputWeight(1, actionLayerWeight);
+        layers.SetInputWeight(2, actionLayerWeight);
     }
 
     private string ResolveReloadKey(string baseName, float norm, out float subNorm)
