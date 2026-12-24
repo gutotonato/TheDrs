@@ -5,33 +5,39 @@ const { createRoom, groundY, worldRay } = require("../Server/match-world.cjs");
 
 const room = createRoom("controle", Date.now(), "alpha");
 
-test("children's pool has a continuous bed and dry deck around the narrow end", () => {
-  const angle = -38 * Math.PI / 180;
-  const cos = Math.cos(angle), sin = Math.sin(angle);
-  function surface(u, v) {
-    const p = { x: -30.5 + cos*u - sin*v, y: 1.3, z: 27 + sin*u + cos*v };
-    const h = groundY(room, p, 6, null);
-    assert.notEqual(h, null);
-    return h;
-  }
-  for (let u = 1.5; u <= 11; u += 0.5) {
-    for (let v = -25; v <= -17; v += 0.5) {
-      assert.ok(Math.abs(surface(u, v) - 0.15) < 0.05, `Unexpected floor at (${u}, ${v})`);
+const clubAngle = -38 * Math.PI / 180;
+function clubPoint(u,v) {
+  const a = Math.cos(clubAngle), b = Math.sin(clubAngle);
+  return {x:-30.5+a*u-b*v, y:1.3, z:27+b*u+a*v};
+}
+
+function clubFloor(u,v) {
+  const height = groundY(room,clubPoint(u,v),6,null);
+  assert.notEqual(height,null,`Missing ground at (${u}, ${v})`);
+  return height;
+}
+
+test("children's pool has a continuous bed and a dry timber apron", () => {
+  for (let u = 1; u <= 10; u += .5) {
+    for (let v = -22.5; v <= -16; v += .5) {
+      assert.ok(Math.abs(clubFloor(u,v)-.15)<.01,`Unexpected floor at (${u}, ${v})`);
     }
-    for (const v of [-26, -16]) assert.ok(surface(u, v) > 0.95);
+    for (const v of [-24,-15]) assert.ok(clubFloor(u,v) > .95);
   }
-  assert.ok(surface(-1, -17.5) > 0.95);
-  assert.ok(surface(-1, -21) < 0.25);
 });
 
-test("west pool fence leaves the entrance clear", () => {
-  function across(z) {
-    const h = groundY(room, { x: -81, y: 1.3, z }, 6, null);
-    return worldRay(room, -83, h + 0.55, z, 1, 0, 0, 4);
+test("both pool gates leave a clear path through the railing", () => {
+  for (const [u,v,dx,dz] of [[-29,2,1,0],[10.2,-31.1,-.6,.8]]) {
+    for (const offset of [-.85,0,.85]) {
+      const start = clubPoint(u-dx*2-dz*offset,v-dz*2+dx*offset);
+      const end = clubPoint(u+dx*2-dz*offset,v+dz*2+dx*offset);
+      for (const height of [1.45,1.95,2.6]) {
+        assert.equal(worldRay(room,start.x,height,start.z,(end.x-start.x)/4,0,(end.z-start.z)/4,4),4);
+      }
+    }
   }
-  for (let z = 19.5; z <= 21.5; z += 0.25) assert.equal(across(z), 4);
-  for (const z of [17.5, 22.5]) assert.ok(across(z) < 3);
 });
+
 const yaw = 2 * Math.PI / 180;
 const c = Math.cos(yaw), s = Math.sin(yaw);
 
@@ -72,28 +78,44 @@ test("the skate deck meets the surrounding lawn without an outer trench", () => 
   }
 });
 
-test("outdoor pool beds support players across adjacent triangles", () => {
-  for (const [x, z, expected] of [[-50.32,25.99,-0.45],[-55,26,-0.45],[-39.49,7.37,0.15]]) {
-    for (let dx = -0.6; dx <= 0.6; dx += 0.1) {
-      const h = groundY(room, {x:x+dx,y:1.25,z}, 6, null);
-      assert.ok(h !== null && Math.abs(h-expected) < 0.01, `Missing bed at ${x+dx}, ${z}`);
+test("wading shelf, deep pool and island follow the new waterline", () => {
+  for (const [u,v,expected] of [[-20,-8,.46],[-10,-12,.46],[-20,-12,-.45],
+    [-28,-26,-.45],[-10,-32,-.45],[-13,-23,1.055],[-24,-16,1.055]]) {
+    for (let dx = -.5; dx <= .5; dx += .1) {
+      assert.ok(Math.abs(clubFloor(u+dx,v)-expected)<.01,`Unexpected depth at (${u+dx}, ${v})`);
     }
   }
 });
 
-test("club terrace, gym and pool gate have clear pedestrian routes", () => {
+test("stairs, bridge, ramp and gate connect to their landings", () => {
+  for (const path of [
+    [[-28,2],[-42,2],[-53.2,4.8]],
+    [[-12.8,17],[-12.8,21.4],[-21,22.7],[-40.8,22.7]],
+    [[15,11.78],[18,11.78],[21,15.3],[29,15.1]],
+    [[9,-29.5],[18.1,-41.45]],
+    [[15.43,-10.1],[19.5,-13.5]],
+    [[-9.9,-20.2],[.2,-31.2]]
+  ]) {
+    let previous=clubFloor(...path[0]);
+    for (let i=1;i<path.length;i++) {
+      const [x,y]=path[i-1], [u,v]=path[i];
+      const n=Math.ceil(Math.hypot(u-x,v-y)/.08);
+      for(let j=1;j<=n;j++) {
+        const a=x+(u-x)*j/n, b=y+(v-y)*j/n;
+        const h=clubFloor(a,b);
+        assert.ok(Math.abs(h-previous)<.2,`Step at (${a}, ${b}) from ${previous} to ${h}`);
+        previous=h;
+      }
+    }
+  }
+});
+
+test("club terrace, gym and timber apron have clear pedestrian routes", () => {
   const angle = -38*Math.PI/180;
   const a = Math.cos(angle), b = Math.sin(angle);
   for (const [u,v,len] of [[-13,-3,9],[7.76,-8,15],[7,-31,4]]) {
     for (const y of [1.34,1.8,2.5,3.04]) {
       assert.equal(worldRay(room,-30.5+a*u-b*v,y,27+b*u+a*v,-b,0,a,len),len);
     }
-  }
-});
-
-test("the circular pool deck carries players across the former bar pit", () => {
-  for (let x = -57; x <= -51; x += 0.1) {
-    const h = groundY(room, {x, y:1.3, z:14.45}, 6, null);
-    assert.ok(h !== null && Math.abs(h - 1.044) < .01, `Missing deck at x=${x}`);
   }
 });

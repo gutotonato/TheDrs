@@ -529,112 +529,6 @@ def flatten_terrain_plateau(terrain, center_xy, yaw, half_w, half_l, target_z, m
     print(f"Graded flat terrain plateau at {center_xy} z={target_z:.2f}m ({changed} verts)")
 
 
-def carve_pool_water_channel(terrain):
-    """Carve a crisp recessed water channel through the deck strip uniting Piscina Adulta (-52, 9) and Piscina Infantil (-46, 8) directly beneath the arched wooden bridge!"""
-    cx, cy = -49.0, 8.5
-    chan_yaw = math.radians(-9.5)
-    half_len, half_w = 5.4, 1.90
-    floor_z = 19.92
-
-    # 1. Subdivide and depress Terreno contínuo deck strip in the channel down to recessed pool basin floor
-    me = terrain.data
-    mw = terrain.matrix_world
-    inv = mw.inverted()
-    mat_idx = {m.name: i for i, m in enumerate(me.materials) if m}
-    borda_i = mat_idx.get("Borda piscina", 0)
-
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    for _ in range(2):
-        bm.edges.ensure_lookup_table()
-        edges_sub = []
-        for e in bm.edges:
-            p0 = mw @ e.verts[0].co
-            p1 = mw @ e.verts[1].co
-            mx, my = (p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5
-            lx, ly = rot2d(mx - cx, my - cy, -chan_yaw)
-            if abs(lx) <= half_len + 2.5 and abs(ly) <= half_w + 2.5 and (p1 - p0).length > 1.1:
-                edges_sub.append(e)
-        if edges_sub:
-            bmesh.ops.subdivide_edges(bm, edges=edges_sub, cuts=1, use_grid_fill=True)
-            bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    bm.verts.ensure_lookup_table()
-    carved = 0
-    for v in bm.verts:
-        wp = mw @ v.co
-        lx, ly = rot2d(wp.x - cx, wp.y - cy, -chan_yaw)
-        if abs(lx) <= half_len and abs(ly) <= half_w:
-            wp.z = floor_z
-            v.co = inv @ wp
-            carved += 1
-        elif abs(lx) <= half_len + 0.45 and abs(ly) <= half_w + 0.45:
-            # Steep clean basin wall transition just outside channel edge
-            t = max(max(0.0, abs(lx) - half_len), max(0.0, abs(ly) - half_w)) / 0.45
-            wp.z = floor_z * (1.0 - t) + wp.z * t
-            v.co = inv @ wp
-            carved += 1
-    for f in bm.faces:
-        fc = mw @ f.calc_center_median()
-        lx, ly = rot2d(fc.x - cx, fc.y - cy, -chan_yaw)
-        if abs(lx) <= half_len + 0.2 and abs(ly) <= half_w + 0.2 and fc.z < 20.65:
-            f.material_index = borda_i
-    bm.to_mesh(me)
-    bm.free()
-    me.update()
-
-    # 2. Lower the pointy dividing wall lips on Piscina principal (-52, 9) and Piscina menor (-46, 8) below water (20.70)
-    for pname in ("Piscina principal", "Piscina menor"):
-        po = bpy.data.objects.get(pname)
-        if not po:
-            continue
-        pmw = po.matrix_world
-        pinv = pmw.inverted()
-        for v in po.data.vertices:
-            wp = pmw @ v.co
-            lx, ly = rot2d(wp.x - cx, wp.y - cy, -chan_yaw)
-            if abs(lx) <= half_len + 0.3 and abs(ly) <= half_w + 0.3 and wp.z > 20.75:
-                wp.z = 20.28
-                v.co = pinv @ wp
-        po.data.update()
-    print(f"Carved recessed connecting water channel between Piscina Adulta & Infantil ({carved} verts)")
-
-
-def carve_wetbar_pit(terrain, center_xy, yaw=0.0, half_w=1.45, half_l=1.15, depth=1.05):
-    """Carve a crisp sunken wet-bar pit (~1.05m chest-deep!) inside the poolside deck beneath the Hawaiian thatched bar."""
-    me = terrain.data
-    mw = terrain.matrix_world
-    inv = mw.inverted()
-    cx, cy = center_xy
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    for _ in range(2):
-        bm.edges.ensure_lookup_table()
-        sub = []
-        for e in bm.edges:
-            p0 = mw @ e.verts[0].co
-            p1 = mw @ e.verts[1].co
-            mx, my = (p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5
-            lx, ly = rot2d(mx - cx, my - cy, -yaw)
-            if abs(lx) <= half_w + 1.8 and abs(ly) <= half_l + 1.8 and (p1 - p0).length > 0.75:
-                sub.append(e)
-        if sub:
-            bmesh.ops.subdivide_edges(bm, edges=sub, cuts=1, use_grid_fill=True)
-            bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    bm.verts.ensure_lookup_table()
-    carved = 0
-    for v in bm.verts:
-        wp = mw @ v.co
-        lx, ly = rot2d(wp.x - cx, wp.y - cy, -yaw)
-        if abs(lx) <= half_w and abs(ly) <= half_l:
-            wp.z -= depth
-            v.co = inv @ wp
-            carved += 1
-    bm.to_mesh(me)
-    bm.free()
-    me.update()
-    print(f"Carved sunken Hawaiian wet-bar pit at {center_xy} depth={depth:.2f}m ({carved} verts)")
-
-
 def repair_old_lake(terrain):
     """Triangulate only the missing terrain inside the old lake boundary."""
     bm = bmesh.new()
@@ -894,72 +788,164 @@ CLUB_YAW = math.radians(-38)
 
 def club_footprint(x,y):
     u,v = rot2d(x-CLUB_ORIGIN[0], y-CLUB_ORIGIN[1], -CLUB_YAW)
-    return ((-1<u<15.5 and -30<v<-11) or (abs(u)<7.3 and -13.3<v<22.8) or
+    return ((-29.5<u<-6 and -6.2<v<6.8) or (-55<u<-29 and .4<v<7)
+            or (-41<u<-12 and 16<v<24.5) or (14<u<30 and 10<v<17.2)
+            or (8<u<19 and abs(v+31.1+1.32*(u-10.2))<2.6)
+            or (-1<u<15.5 and -30<v<-11) or (abs(u)<7.3 and -13.3<v<22.8) or
             (-21.6<u<-6 and -14.6<v<17.8) or
             (6<u<15.9 and 1.6<v<22.8) or (6<u<17.1 and -11.9<v<2.7))
 
 
-# Survey coordinates in the club frame. The long side runs along the
-# heated-pool facade and the short return tapers towards the bridge.
-KIDS_RIM = [(-1.45,-19.3), (1.2,-16.65), (11.45,-16.65), (11.45,-25.55),
-            (1.2,-25.55), (-1.45,-23.45)]
-KIDS_CUT = [(-2.35,-19.3), (-2.35,-15.8), (12.42,-15.8), (12.42,-26.65),
-            (-2.35,-26.65), (-2.35,-23.45)]
+# Club-local survey. Shared endpoints split the wading shelf, deep water
+# and children's basin without introducing a dry strip under the bridge.
+def rounded(points):
+    """Quadratic corners, with the setback in metres specified per vertex."""
+    result = []
+    for i,(x,y,r) in enumerate(points):
+        if not r:
+            result.append((x,y))
+            continue
+        p = mathutils.Vector((x,y))
+        def tangent(neighbor):
+            delta = mathutils.Vector(neighbor[:2])-p
+            return p+delta.normalized()*min(r,.49*delta.length)
+        a,b = tangent(points[i-1]),tangent(points[(i+1)%len(points)])
+        steps = max(3,math.ceil(r*3))
+        for k in range(steps+1):
+            t = k/steps
+            result.append(tuple(a*(1-t)**2+p*(2*t*(1-t))+b*t*t))
+    return result
 
 
-def kids_world(x,y):
+def club_xy(x,y):
     return local_to_world(CLUB_ORIGIN, CLUB_YAW, x,y,0)[:2]
 
 
-def replace_kids_basin(terrain):
-    # Cut out the complete old hexagonal opening and its surrounding triangles.
+SHELF = rounded([(-23,-10,0),(-23,-6.65,.18),(-9.25,-6.65,.28),
+                 (-9.25,-14,3),(-13.15,-18,0)])
+DIVIDE = [(-6.6,-22.7),(-3,-28.4)]
+KIDS = rounded([DIVIDE[0]+(0,),(-4.4,-19,2),(-4.4,-15.5,.25),(10.8,-15.5,.25),
+                (10.8,-22.8,.22),(1,-22.8,2),(-2,-24.5,1.3),DIVIDE[1]+(0,)])
+WEST = rounded([DIVIDE[1]+(0,),(-5,-33.8,1.5),(-10,-35,3.4),(-16,-33.4,3),
+                (-20,-31.1,3),(-24,-31.3,2.6),(-27.4,-33.1,2),(-29,-36,0),
+                (-32.6,-34,2.5),(-35,-30.8,0),(-31.5,-28.8,2.3),(-30,-26,2),
+                (-29,-21.3,2.5),(-27,-19,1.6),(-22,-17.4,2.1),(-20.8,-14.5,1.6),
+                (-22.9,-11.6,1.2),(-23,-10,0)])
+BEACH_EDGE = rounded([(-23,-10,0),(-14,-10.35,2.7),(-13.15,-13.2,1),(-13.15,-18,0)])
+ISLAND = rounded([SHELF[-1]+(0,),(-15,-20.7,1.3),(-15.1,-23.4,1.6),
+                  (-13,-25.1,1.5),(-10,-24.7,1.6),DIVIDE[0]+(0,)])
+POOL = SHELF[:-1]+ISLAND[:-1]+KIDS[:-1]+WEST[:-1]
+BASINS = [('Prainha',SHELF[:-1]+BEACH_EDGE[::-1][:-1],.24),
+          ('Piscina Adulta',BEACH_EDGE[:-1]+ISLAND+[DIVIDE[1]]+WEST[1:-1],1.15),
+          ('Piscina Infantil',KIDS,.55)]
+# Endpoints of the southwest staircase and southeast gate are deliberately
+# shared with the rail runs below. No intermediate break in the garden fence.
+GATE = [(9,-32),(11.4,-30.2)]
+APRON = rounded([(14,-13.7,0),(14,-28.25,.7),(*GATE[1],0),(*GATE[0],0),
+                 (3,-36.5,1.8),(-7,-39,3),(-10,-38.6,0),(-8,-35.35,0),
+                 (-4.5,-34.45,.8),(-2.4,-31.3,1.2),(-1.4,-25.2,1),
+                 (1,-23.5,1),(11.5,-23.5,.36),(11.5,-13.7,0)])
+PERIMETER = rounded([(-29,-5.95,0),(-30,-10,2),(-33,-15,3),(-37.8,-23,4),
+                     (-38,-31,3),(-34,-37.8,4),(-27,-40,3),(-20,-39.5,3),
+                     (-13,-39,2),(-10,-38.6,0)]) + APRON[:APRON.index((-10,-38.6))][::-1]
+PALM_BEDS = [(-27,-10),(-29.7,-15),(-34,-21),(-25,-37),(-14,-36.8),(-7.7,-18.2),(5,-29)]
+
+
+def rebuild_pool_site(terrain):
+    # Remove all triangles from the two former openings, keeping the cut
+    # boundary vertices so the new lawn joins the original grade exactly.
     bm = bmesh.new()
     bm.from_mesh(terrain.data)
     frame = mathutils.Matrix.Translation(CLUB_ORIGIN) @ mathutils.Matrix.Rotation(CLUB_YAW,4,'Z')
     local = frame.inverted() @ terrain.matrix_world
     bm.transform(local)
-    for axis, value in [(0,-2.35),(0,12.42),(1,-15.8),(1,-26.65)]:
-        faces = [f for f in bm.faces if any(-12<v.co.x<22 and -36<v.co.y<-6 for v in f.verts)]
-        edges = {e for f in faces for e in f.edges}
-        normal = mathutils.Vector((1,0,0) if axis==0 else (0,1,0))
-        bmesh.ops.bisect_plane(bm, geom=faces+list(edges)+list({v for e in edges for v in e.verts}),
-                               plane_co=normal*value,plane_no=normal,dist=.00001)
-    inside = [f for f in bm.faces if -2.35 < (c:=f.calc_center_median()).x < 12.42 and -26.65<c.y<-15.8]
+    bounds = [(-40,15),(-43,-5.95)]
+    for axis,limits in enumerate(bounds):
+        for value in limits:
+            faces = [f for f in bm.faces if min(v.co[axis] for v in f.verts)<=value<=max(v.co[axis] for v in f.verts)
+                     and max(v.co[1-axis] for v in f.verts)>=bounds[1-axis][0]-1
+                     and min(v.co[1-axis] for v in f.verts)<=bounds[1-axis][1]+1]
+            edges = {e for f in faces for e in f.edges}
+            normal = mathutils.Vector((1,0,0) if axis==0 else (0,1,0))
+            bmesh.ops.bisect_plane(bm,geom=faces+list(edges)+list({v for e in edges for v in e.verts}),
+                                   plane_co=normal*value,plane_no=normal,dist=.00001)
+    inside = [f for f in bm.faces if -40<(p:=f.calc_center_median()).x<15 and -43<p.y<-5.95]
     bmesh.ops.delete(bm,geom=inside,context='FACES')
+    border = [v for v in bm.verts if -40.001<v.co.x<15.001 and -43.001<v.co.y<-5.949
+              and any(abs(v.co[i]-limit)<.001 for i in range(2) for limit in bounds[i])]
+    border.sort(key=lambda v: math.atan2(v.co.y+24,v.co.x+12))
+    # Offset the entire wetted edge once, including both ends of the bridge.
+    coping = []
+    for i,xy in enumerate(POOL):
+        p = mathutils.Vector(xy)
+        a = (p-mathutils.Vector(POOL[i-1])).normalized()
+        b = (mathutils.Vector(POOL[(i+1)%len(POOL)])-p).normalized()
+        d = (a+b)*(.34/(1+a.dot(b)))
+        coping.append((p.x-d.y,p.y+d.x))
+    loops = [[tuple(v.co.xy) for v in border],PERIMETER+[(14,-5.95)],APRON,coping]
+    loops.extend(poly for _,poly,_ in BASINS)
+    points,polys = [],[]
+    for loop in loops:
+        # Blender CDT tracks interiors on the left side of each contour.
+        if sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(loop,loop[1:]+loop[:1]))<0:
+            loop = loop[::-1]
+        polys.append(list(range(len(points),len(points)+len(loop))))
+        points.extend(mathutils.Vector(p) for p in loop)
+    coords,_,faces,orig,_,regions = mathutils.geometry.delaunay_2d_cdt(points,[],polys,0,.0001)
+    mats = terrain.data.materials
+    def slot(name):
+        if mats.find(name)<0:
+            mats.append(get_or_create_blender_mat(name))
+        return mats.find(name)
+    lawn,stone,wood,lip = map(slot,('Grama 2','Solario','Deck','Coroamento'))
+    verts = []
+    for p,ids in zip(coords,orig):
+        ref = next((border[j] for j in ids if j<len(border)),None)
+        if ref is None:
+            ref = bm.verts.new((*p,-.045))
+        elif -29.01<=p.x<=14.01 and p.y>-6:
+            ref.co.z = -.045
+        verts.append(ref)
+    # Closed floors and vertical risers share the very same triangulation
+    # as the visible water. Only depth transitions need an underwater wall.
+    pool = bpy.data.meshes.new("Complexo aqu?tico")
+    for name in ("Piscina","Pastilha"):
+        pool.materials.append(get_or_create_blender_mat(name))
+    xyz,triangles,materials,edges = [],[],[],{}
+    def surface(indices,heights,mat):
+        triangles.append(tuple(range(len(xyz),len(xyz)+len(indices))))
+        materials.append(mat)
+        xyz.extend((*club_xy(*coords[i]),h) for i,h in zip(indices,heights))
+    for face,ids in zip(faces,regions):
+        if 0 not in ids:
+            continue
+        depth = next((BASINS[k-4][2] for k in ids if k>=4),None)
+        if depth is None:
+            f = bm.faces.new([verts[j] for j in face])
+            f.material_index = lip if 3 in ids else wood if 2 in ids else stone if 1 in ids else lawn
+            continue
+        surface(face,[20.7]*3,0)
+        surface(face,[20.7-depth]*3,1)
+        for i,j in zip(face,face[1:]+face[:1]):
+            edges.setdefault(tuple(sorted((i,j))),[]).append((i,j,20.7-depth))
+    for sides in edges.values():
+        i,j,h = min(sides,key=lambda side:side[2])
+        top = max(side[2] for side in sides) if len(sides)>1 else 21.055
+        if top>h:
+            surface([j,i,i,j],[h,h,top,top],1)
+    assert triangles and len(edges)>100, "Pool contours did not triangulate"
     bm.transform(local.inverted())
     bm.to_mesh(terrain.data)
     bm.free()
     terrain.data.update()
-
-    obj = bpy.data.objects["Piscina menor"]
-    me = bpy.data.meshes.new("Piscina infantil alinhada ao clube")
-    for name in ("Piscina","Pastilha","Coroamento","Solario"):
-        me.materials.append(get_or_create_blender_mat(name))
-    verts, faces, materials = [], [], []
-    for i,(x,y) in enumerate(KIDS_RIM):
-        # Miter each slab at the bisector of its two walls.
-        def outward(a,b):
-            dx,dy=b[0]-a[0],b[1]-a[1]
-            return mathutils.Vector((-dy,dx)).normalized()
-        a=outward(KIDS_RIM[i-1],(x,y))
-        b=outward((x,y),KIDS_RIM[(i+1)%len(KIDS_RIM)])
-        u,v=(a+b)*(.32/(1+a.dot(b)))
-        for xy,h in [((x,y),20.15),((x,y),20.70),((x,y),21.075),
-                     ((x+u,y+v),21.075),(KIDS_CUT[i],21.05),(KIDS_CUT[i],20.45)]:
-            verts.append((*kids_world(*xy),h))
-        for k,mat in enumerate((1,1,2,3,3)):
-            j,l=6*i+k,6*((i+1)%len(KIDS_RIM))+k
-            faces.append((j,l,l+1,j+1))
-            materials.append(mat)
-    for i in range(1,len(KIDS_RIM)-1):
-        faces.append((1,6*(i+1)+1,6*i+1))
-        materials.append(0)
-    me.from_pydata(verts,[],faces)
-    for face,mat in zip(me.polygons,materials):
-        face.material_index=mat
-    me.update()
-    obj.data=me
-    obj.matrix_world=mathutils.Matrix.Identity(4)
+    pool.from_pydata(xyz,[],triangles)
+    for f,mat in zip(pool.polygons,materials):
+        f.material_index = mat
+    pool.update()
+    obj = bpy.data.objects["Piscina principal"]
+    obj.data = pool
+    obj.matrix_world = mathutils.Matrix.Identity(4)
+    bpy.data.objects["Piscina menor"].data = bpy.data.meshes.new("Integrada ? principal")
 
 
 def grade_club(terrain):
@@ -976,19 +962,11 @@ def grade_club(terrain):
             t = d/7
             p.z += (21.0-p.z)*(1-t*t*(3-2*t))
             vertex.co = inv @ p
-    # Carry the stone terrace right to the irregular adult pool lip.
-    # Reuse the deck triangles to keep the original opening and height.
-    stone = me.materials.find("Solario")
-    if stone < 0:
-        stone = len(me.materials)
-        me.materials.append(get_or_create_blender_mat("Solario"))
+    lawn = me.materials.find("Grama 2")
     for f in me.polygons:
         p = mw @ f.center
-        x,y = rot2d(p.x-CLUB_ORIGIN[0],p.y-CLUB_ORIGIN[1],-CLUB_YAW)
-        if -90 < p.x < -25 and -12 < p.y < 52 and me.materials[f.material_index].name in ("Piso Placa","Deck","Borda piscina"):
-            f.material_index = stone
-        if -22 < x < 0 and -16 < y < 1 and me.materials[f.material_index].name.startswith("Grama"):
-            f.material_index = stone
+        if -90<p.x<-25 and -12<p.y<52 and me.materials[f.material_index].name in ("Piso Placa","Deck","Borda piscina"):
+            f.material_index = lawn
     me.update()
 
 
@@ -1036,38 +1014,31 @@ def build_casa_clube(gb):
                 box(x+w/2,y0+(row+.5)*depth,-.015,max(.002,w-.005),depth-.005,.03,
                     rng.choice(("Deck Clube","Deck Claro","Deck Mel")))
                 x += w
-    planks(-22,-6,-5.95,2.5)
-    box(0,-13.38,-.19,13.5,2.76,.38,"Piso Placa")
+    planks(-29,-6,-5.95,2.5)
+    planks(-29,-19.8,2.5,6.5)
+    box(0,-13.38,.0,13.5,2.76,.012,"Piso Placa")
     box(0,21.95,-.19,7.5,1.9,.38,"Piso Placa")
 
-
-    # A continuous L-shaped timber apron, flush with the coping and the gate.
-    planks(12.42,15,-26.65,-13.7)
-    planks(-.15,15,-29.55,-26.65)
-    box(9.585,-14.75,-.19,5.67,2.1,.38,"Piso Placa")
-    # The gap between the two southern sections is the walk-through gate.
-    def railing(x,y,length,turn):
-        def piece(offset,z,width,depth,height,material=steel,outer=0):
-            dx,dy = rot2d(offset,outer,turn)
-            box(x+dx,y+dy,z,width,depth,height,material,turn)
-        for z in (.13,1.02):
-            piece(0,z,length,.055,.05)
-        count = math.ceil(length/.145)
-        for i in range(count+1):
-            w = .065 if i%12==0 or i==count else .022
-            piece(length*(i/count-.5),.5,w,w,1.09)
-        piece(0,.16,length,.42,.66,"Sebe",-.27)
-    railing(14.96,-21.6,15.9,math.pi/2)
-    railing(3,-29.5,5.7,0)
-    railing(11.58,-29.5,6.76,0)
-    railing(11.2,-13.68,7.5,0)
-    for x in (5.51,8.54):
-        gb.add_cylinder(pt(x,-29,0),.16,.26,.51,10,"Granito")
-        for i in range(7):
-            a = i*math.tau/7
-            gb.add_icosphere(pt(x+.18*math.cos(a),-29+.18*math.sin(a),.61),
-                             .15,"Trepadeira",1,(1,1,1.65))
-    box(7.03,-30.8,-.17,2.33,2.5,.30,"Piso Placa")
+    # Landings and gated approach. The stairs follow the sampled grade
+    # with short level treads, while the other approaches are ramps.
+    def access(points,width,stairs=False):
+        for (x,y,h),(u,v,z) in zip(points,points[1:]):
+            run = math.hypot(u-x,v-y)
+            heading = math.atan2(v-y,u-x)-math.pi/2
+            if stairs:
+                n = max(1,math.ceil(abs(h-z)/.145))
+                for k in range(n):
+                    t = (k+.5)/n
+                    box(x+(u-x)*t,y+(v-y)*t,h+(z-h)*t-.21,
+                        width,run/n,.42,"Piso Placa",heading)
+            else:
+                box((x+u)/2,(y+v)/2,(h+z)/2-.13,width,math.hypot(run,z-h)+.035,.26,
+                    "Piso Placa",heading,math.atan2(z-h,run))
+    access([(-29,2,0),(-35,2,-.23),(-42,2,-1.04),(-46,3,-1.58),(-53.2,4.8,-2.48)],2.55,True)
+    access([(-12.8,16.5,0),(-12.8,21.4,.045),(-21,22.7,.07),(-25,22.7,-.61),
+            (-30.5,22.7,-2.82),(-34,22.7,-3.41),(-40.8,22.7,-4.01)],2.75,True)
+    access([(14.9,11.78,.025),(18,11.78,.02),(21,15.3,-.16),(28.9,15.1,-.13)],2.65)
+    access([(10.2,-31.1,-.04),(13.6,-35.6,.23),(18.1,-41.45,.43)],2.88)
 
     def glazing(x,y,span,side=False,door=False,upper=False):
         # Local X along facade, Y perpendicular. The central bay stays open.
@@ -1141,7 +1112,7 @@ def build_casa_clube(gb):
         box(x-.09*k,1.63,1.17,.05,.055,.43,trim)
     box(7.76,1.88,.016,2.38,1.41,.032,steel)
     glazing(-19.55,9.6,13.65,side=True)
-    glazing(-12.8,16.28,13.8)
+    glazing(-12.8,16.28,13.8,door=True)
     glazing(14.67,11.78,18.25,side=True,door=True)
     glazing(4.4,20.79,20.9,door=True)
     box(-5.85,18.6,1.84,.3,4.64,3.68,plaster)
@@ -1221,7 +1192,9 @@ def build_casa_clube(gb):
             box(u,y-d/2+.18,h/2,.34,.34,h,plaster)
     canopy(-13.14,.94,14.1,2.38,3.49,17)
     canopy(-13.14,17.97,14.1,2.45,3.58,17)
-    canopy(12.85,22.85,5.15,2.84,3.48,7)
+    canopy(12.02,22.96,6.68,3.1,3.48,8)
+    for j in range(1,4):
+        box(12.02,21.41+j*.775,3.48,6.68,.105,.15,trim)
     # Furnished social wing and a clear through route between doorways.
     box(-15.6,14.95,1.35,6.25,.48,2.7,timber)
     box(-15.6,12.9,.49,5.8,.77,.98,timber)
@@ -1298,7 +1271,9 @@ def build_casa_clube(gb):
     start = pt(15.43,-10.1,0)
     direction = math.atan2(gzo[1]-start[1],gzo[0]-start[0])
     length = math.dist(start,gzo)-4.8
-    gb.add_box(local_to_world(start,direction,length/2,0,-.065),(length+.35,1.68,.18),"Deck",direction)
+    slope = math.atan2(.15,length)
+    gb.add_box(local_to_world(start,direction,length/2,0,-.025),
+               (2.05,math.hypot(length,.15)+.05,.20),"Deck",direction-math.pi/2,slope)
 
     # Large R=5.5m octagonal stone/wood platform + continuous octagonal dark-wood perimeter bench on concrete supports!
     R_TENT = 5.45
@@ -1356,98 +1331,14 @@ def build_casa_clube(gb):
                 pass
 
 
-def rebuild_adult_pool():
-    # Surveyed deck boundary, clockwise. Fillet the inside of the coping and
-    # retain the exact outer lip so the adjoining terrain has no open seams.
-    outer = [mathutils.Vector(v) for v in [
-        (-75.5,23),(-69,28),(-61.5,29.5),(-59.5,37),(-53.5,36),(-46.5,30.5),
-        (-48.5,23),(-55,19.5),(-56.5,13.5),(-52,9),(-54.5,3.5),(-60.5,1.5),
-        (-64.5,6.5),(-66,12),(-73,12),(-77.5,16.5)]]
-    def inward(a,b):
-        d = (b-a).normalized()
-        return mathutils.Vector((d.y,-d.x))
-    controls = []
-    for i,p in enumerate(outer):
-        a,b = inward(outer[i-1],p),inward(p,outer[(i+1)%len(outer)])
-        controls.append(p + (a+b) * (.65 / (1+a.dot(b))))
-    rim = []
-    for i,p in enumerate(controls):
-        a,b = controls[i-1],controls[(i+1)%len(outer)]
-        radius = .40 if (p-a).cross(b-p)<0 else .12
-        for j in range(14):
-            t=j/14
-            q=p.lerp(a,radius)*(1-t)**2 + p*(2*t*(1-t)) + p.lerp(b,radius)*t*t
-            edge=outer[i].lerp(outer[i-1] if t<.5 else outer[(i+1)%len(outer)],radius*abs(2*t-1))
-            rim.append((q,edge))
-        for j in range(1,5):
-            t=radius+(.5-radius)*j/4
-            rim.append((p.lerp(b,t),outer[i].lerp(outer[(i+1)%len(outer)],t)))
-    obj = bpy.data.objects["Piscina principal"]
-    me = bpy.data.meshes.new("Piscina curva")
-    for name in ("Piscina","Pastilha","Coroamento","Solario"):
-        me.materials.append(get_or_create_blender_mat(name))
-    vertices, faces, materials = [], [], []
-    for i,(q,edge) in enumerate(rim):
-        normal = inward(rim[i-1][0],rim[(i+1)%len(rim)][0])
-        for xy,z in [(q,19.55),(q,20.70),(q,20.986),(q-normal*.035,21.017),
-                     (q-normal*.31,21.017),(edge,20.985)]:
-            vertices.append((*xy,z))
-        for k,mat in enumerate((1,1,2,2,3)):
-            a,b = 6*i+k,6*((i+1)%len(rim))+k
-            faces.append((a,b,b+1,a+1))
-            materials.append(mat)
-    # Close the small height difference to the original sloping terrace.
-    start = len(vertices)
-    for i,(_,edge) in enumerate(rim):
-        j=(i+1)%len(rim)
-        vertices.append((*edge,20.70))
-        faces.append((6*i+5,6*j+5,start+j,start+i))
-        materials.append(3)
-    # Tessellate the concave surface once. The solid bed uses these exact triangles.
-    poly=[mathutils.Vector((*q,0)) for q,_ in reversed(rim)]
-    for tri in mathutils.geometry.tessellate_polygon([poly]):
-        faces.append(tuple(6*(len(rim)-1-j)+1 for j in tri))
-        materials.append(0)
-    me.from_pydata(vertices,[],faces)
-    for face,mat in zip(me.polygons,materials):
-        face.material_index=mat
-    me.update()
-    obj.data=me
-    obj.matrix_world=mathutils.Matrix.Identity(4)
-
-
-def build_pool_resort_details(gb, terrain_bvh):
-    """Bridge, furnished sun terrace and shaded island between the pools."""
-    # Both source basins are open underneath. Reuse the triangulated
-    # surface outline for a solid bed, preserving every concave corner.
-    for name,depth in (("Piscina menor",.55),("Piscina principal",1.15)):
-        basin = bpy.data.objects[name]
-        for face in basin.data.polygons:
-            if basin.data.materials[face.material_index].name != "Piscina":
-                continue
-            floor = []
-            for i in face.vertices:
-                p = basin.matrix_world @ basin.data.vertices[i].co
-                floor.append(gb.bm.verts.new((p.x,p.y,p.z-depth)))
-            # Give each triangle thickness so Blender's normal repair
-            # cannot flip an isolated floor away from downward casts.
-            bed = gb.mat("Pastilha")
-            under = [gb.bm.verts.new((v.co.x,v.co.y,v.co.z-.08)) for v in floor]
-            gb.bm.faces.new(floor).material_index = bed
-            gb.bm.faces.new(under[::-1]).material_index = bed
-            for i in range(len(floor)):
-                gb.bm.faces.new((floor[i],floor[i-1],under[i-1],under[i])).material_index = bed
-    div_center = (-49.0, 8.5, 20.98)
-    chan_yaw = math.radians(-9.5)   # direction from Adulta (-52,9) to Infantil (-46,8)
-    bridge_yaw = chan_yaw + math.pi * 0.5  # crosses PERPENDICULAR over the solid divide separating both pools!
-
-    # 1. Clean solid stone/masonry dividing strip separating Piscina Adulta & Piscina Infantil (NO water connecting them!)
-    gb.add_box((div_center[0], div_center[1], 20.88), (5.8, 4.4, 0.22), "Borda piscina", chan_yaw)
-
-    # 2. Smooth continuous arched wooden bridge spanning over the pool divide with X-braced dark timber railings!
+def build_pool_resort_details(gb):
+    a,b = club_xy(-9.9,-20.2),club_xy(.2,-31.2)
+    div_center = ((a[0]+b[0])/2,(a[1]+b[1])/2,21.)
+    bridge_yaw = math.atan2(b[1]-a[1],b[0]-a[0])
+    # Arched wooden bridge with X-braced rails over the change in depth.
     m_deck = gb.mat("Deck")
     m_wood = gb.mat("Madeira Escura")
-    span = 7.8
+    span = math.dist(a,b)
     half_w = 1.15
     segs = 14
     arch_h = 0.72
@@ -1515,7 +1406,8 @@ def build_pool_resort_details(gb, terrain_bvh):
             add_beam(rail_r_top[i], rail_r_mid[i + 2], 0.06)
 
     # Circular timber peninsula with open seating below one thatched parasol.
-    tk_o = (-53.8, 14.3, 20.98)
+    cx,cy = club_xy(-13.1,-21.7)
+    tk_o = (cx,cy,21.045)
     tk_yaw = math.radians(15.0)
     gb.add_cylinder(local_to_world(tk_o, tk_yaw, -.95, 0., -.06), .144, .117, 3., 16, "Madeira Escura")
     # Lush multi-tiered dark Hawaiian thatched piaçava roof (Palha Escura — thick flared shaggy eaves!)
@@ -1524,13 +1416,9 @@ def build_pool_resort_details(gb, terrain_bvh):
     gb.add_cylinder((rc[0], rc[1], rc[2] + 0.18), 3.22, 1.55, 0.98, 16, "Palha Escura")  # broad curved mid-tier
     gb.add_cylinder((rc[0], rc[1], rc[2] + 1.10), 1.60, 0.14, 0.95, 14, "Palha Escura")  # pointed Hawaiian peak
 
-    for j in range(56):
-        a = math.tau*j/56
-        gb.add_box((-53.65+3.65*math.cos(a),14.45+3.65*math.sin(a),21.045),
-                   (.145,.417,.048),"Coroamento",a)
-    # Low planting rings around the pool palms, clear of the paths.
-    for x,y in [(-69.7,29.8),(-64.,32.8),(-73.5,10.),(-50.7,18.)]:
-        h=terrain_bvh.ray_cast((x,y,100.),(0,0,-1))[0].z
+    for u,v in PALM_BEDS:
+        x,y = club_xy(u,v)
+        h = 21.055
         gb.add_cylinder((x,y,h-.07),.94,.94,.16,28,"Coroamento")
         gb.add_cylinder((x,y,h+.09),.85,.85,.025,28,"Terra")
         for k in range(14):
@@ -1539,34 +1427,31 @@ def build_pool_resort_details(gb, terrain_bvh):
                              "Trepadeira",2,(1.,1.,.65+.28*math.sin(k*2.4)))
     # Powder-coated fence follows the outside of the pool terrace.
     # Separate runs preserve access from the promenade and the clubhouse.
-    for run in [[kids_world(.15,-29.5),(-50.,1.),(-56.,-1.6),(-62.,-1.4),
-                 (-67.,3.2),(-71.,6.2),(-76.,8.2),(-80.5,13.),(-81.,19.)],
-                [(-81.,21.6),(-79.8,26.),(-75.,31.),(-69.,34.),(-64.,36.),
-                 (-61.5,39.5),(-55.,41.),(-51.,40.5)],
-                [(-48.5,41.3),kids_world(-22.,2.45),kids_world(-19.8,2.45)]]:
+    west = [(-19.8,6.5),(-29,6.5),(-29,3.32)]
+    south = [(-29,.68)] + PERIMETER[:PERIMETER.index(GATE[0])+1]
+    east = PERIMETER[PERIMETER.index(GATE[1]):]+[(6,-13.7),(6,-12)]
+    for points in (west,south,east):
+        run = [club_xy(*p) for p in points]
         for a,b in zip(run,run[1:]):
             length=math.dist(a,b)
             yaw=math.atan2(b[1]-a[1],b[0]-a[0])
             panels=math.ceil(length/1.9)
             span=length/panels
-            def height(t):
-                x,y=a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t
-                hit=terrain_bvh.ray_cast((x,y,80),(0,0,-1))[0]
-                return hit.z if hit else 21.
             for j in range(panels):
-                z0,z1=height(j/panels),height((j+1)/panels)
-                start=local_to_world((*a,z0),yaw,j*span,0,0)
-                for k in range(13):
+                start=local_to_world((*a,21.055),yaw,j*span,0,0)
+                for k in range(14 if j==panels-1 and b==run[-1] else 13):
                     t=k/13
                     width=.062 if k==0 else .022
-                    gb.add_box(local_to_world(start,yaw,t*span,0,.55+(z1-z0)*t),
+                    gb.add_box(local_to_world(start,yaw,t*span,0,.55),
                                (width,width,1.23 if k==0 else 1.14),"Grade Clube",yaw)
                 for h in (.12,1.08):
-                    gb.add_box(local_to_world(start,yaw,span*.5,0,h+(z1-z0)*.5),
-                               (.048,math.hypot(span,z1-z0)+.015,.046), "Grade Clube",
-                               yaw-math.pi/2,math.atan2(z1-z0,span))
+                    gb.add_box(local_to_world(start,yaw,span*.5,0,h),
+                               (.048,span+.015,.046), "Grade Clube",
+                               yaw-math.pi/2)
     # Furniture follows the dry perimeter of the basin.
-    for x,y,yaw,count in [(-73.,28.8,-.55,4),(-67.,31.3,-.22,4),(-69.,9.8,3.14,3)]:
+    for u0,v0,angle,count in [(-26,-13,1.57,3),(-31,-18.5,1.12,3),(-19,-36,3.14,4)]:
+        x,y = club_xy(u0,v0)
+        yaw = angle+CLUB_YAW
         def part(u,v,z,w,d,h,mat,pitch=0):
             gb.add_box(local_to_world((x,y,21.),yaw,u,v,z),(w,d,h),mat,yaw,pitch)
         for j in range(count):
@@ -1580,9 +1465,8 @@ def build_pool_resort_details(gb, terrain_bvh):
                 part(u,-.91+k*.12,.374,.65,.107,.048,"Caixilho")
             for k in range(7):
                 part(u,.36+k*.098,.43+k*.107,.65,.121,.05,"Caixilho",.83)
-    # Rounded timber apron at the bar, integrated into the bridge landing.
-    gb.add_cylinder((-53.65,14.45,20.57),3.68,3.68,.474,56,"Ilha Clube")
-    for x,y in [(-55.65,15.8),(-52.8,16.5),(-70.2,31.1),(-66.1,9.2)]:
+    for u,v in [(-12,-20.6),(-32.6,-23),(-22.5,-35.6),(6,-26)]:
+        x,y = club_xy(u,v)
         for r,z,h in ((.26,21.,.05),(.05,21.04,.66),(.48,21.69,.065)):
             gb.add_cylinder((x,y,z),r,r,h,20,"Trama")
         for side in (-1,1):
@@ -2147,7 +2031,6 @@ def build_plazas_playgrounds_portaria_and_markings(gb, fdg_b, terrain_bvh, route
 def build_tropical_palms(gb, terrain_bvh, paving):
     palm_spots = [
         (-32.5, 15.5, 11.5), (-48.0, 39.0, 12.0), (-78.6, 19., 10.5), (-31.1, 3.6, 11.0),
-        (-69.7, 29.8, 9.2), (-64., 32.8, 8.4), (-73.5, 10., 9.6), (-50.7, 18., 9.1),
         (-24.0, 42.0, 12.5), (-5.0, 32.0, 11.0), (-95.5, 43.2, 13.0), (-92.5, 40.8, 12.5),
         (-74.0, 110.0, 11.5), (-56.0, 96.0, 12.0), (-36.0, 76.0, 11.0), (-18.0, 58.0, 12.0),
         (2.0, 35.0, 11.5), (14.0, 11.0, 12.5), (34.0, -12.0, 11.0), (58.0, -28.0, 12.0),
@@ -2162,8 +2045,9 @@ def build_tropical_palms(gb, terrain_bvh, paving):
         (16.0, -74.0, 11.0), (76.0, -84.0, 10.5), (138.0, -98.0, 11.0),
     ]
     palm_crowns = []  # flat Unity floats: x, y, z, scale (for curved feathery alpha-cutout fronds!)
-    for px, py, h in palm_spots:
-        if club_footprint(px,py) or paving.contains(px,py,.5):
+    terrace_palms = [(*club_xy(x,y),8.4+i%3) for i,(x,y) in enumerate(PALM_BEDS)]
+    for px, py, h in palm_spots+terrace_palms:
+        if (px,py,h) in palm_spots and (club_footprint(px,py) or paving.contains(px,py,.5)):
             continue
         loc, _, _, _ = terrain_bvh.ray_cast((px, py, 200.0), (0, 0, -1), 400.0)
         if not loc:
@@ -2461,7 +2345,7 @@ def run_build(json_out: Path, blend_out: Path):
     flatten_terrain_plateau(terrain, POND, POND_ANGLE, 8, 5.5, 21.53, margin=4)
     carve_pond(terrain)
     grade_club(terrain)
-    replace_kids_basin(terrain)
+    rebuild_pool_site(terrain)
     flatten_terrain_plateau(terrain, CLUB_ORIGIN[:2], CLUB_YAW, 3.38, 8.42, 20.36, margin=.62)
     # Carve recessed figure-8 peanut cavity for Pista de Skate bowl so zero grass pokes into either lobe!
     carve_skate_bowl_cavity(terrain)
@@ -2612,8 +2496,7 @@ def run_build(json_out: Path, blend_out: Path):
 
     # 6. Build Pool Resort Props
     pool_gb = GeoBuilder("Piscinas_Resort_Props", aaa_col)
-    rebuild_adult_pool()
-    build_pool_resort_details(pool_gb, terrain_bvh)
+    build_pool_resort_details(pool_gb)
     pool_props_obj = pool_gb.finalize()
 
     # 7. Build REAL Koi Lake + Winding Stream (Riacho) + Red-Brick Quiosque!
@@ -2815,9 +2698,9 @@ def run_build(json_out: Path, blend_out: Path):
 
     pond_unity_y = round(pond_z - ANCHOR_BLENDER[2], 3)
     water_zones = [
-        {"name": "Piscina Adulta", "x": -62.0, "y": 0.72, "z": 19.2, "rx": 14.5, "rz": 16.5, "depth": 1.15},
-        {"name": "Piscina Infantil", "x": -39., "y": .70, "z": 7., "rx": 12., "rz": 12., "depth": .55,
-         "outline": [round(c,3) for xy in KIDS_RIM for c in kids_world(*xy)]},
+        *[dict(name=name,x=-50.,z=16.,y=.7,rx=46.,rz=46.,depth=depth,
+               outline=[round(c,3) for xy in poly for c in club_xy(*xy)])
+          for name,poly,depth in BASINS],
         {"name": "Lago das Carpas", "x": -31.5, "y": pond_unity_y, "z": -35.5, "rx": 7.6, "rz": 5.4, "depth": 0.46},
     ] + stream_zones
     for u in range(-3,4):
