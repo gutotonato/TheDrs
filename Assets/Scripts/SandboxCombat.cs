@@ -216,6 +216,10 @@ public sealed class SandboxCombat : MonoBehaviour
         peers.Clear();
         endpoint = baseEndpoint + "?modo=" + mode + (mode != "treino" ? "&mapa=" + mapId : "");
         matchView.Load(mode, mapId);
+        var lighting = local.AimCamera.GetComponent<SandboxLighting>();
+        bool useLighting = matchView.HasMap && mapId == "alpha";
+        if (!lighting && useLighting) lighting = local.AimCamera.gameObject.AddComponent<SandboxLighting>();
+        if (lighting) lighting.enabled = useLighting;
         local.SetWorldCollision(matchView.HasMap);
         if (mags != null) local.SyncWeapons(activeWeapon, HolsteredWeaponIndex);
     }

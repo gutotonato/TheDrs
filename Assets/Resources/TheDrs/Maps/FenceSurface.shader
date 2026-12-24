@@ -16,6 +16,7 @@ Shader "TheDrs/FenceSurface"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "Lighting.cginc"
 
             sampler2D _MainTex;
             float _TileMeters;
@@ -66,10 +67,13 @@ Shader "TheDrs/FenceSurface"
                 float spec = pow(saturate(abs(dot(N, H))), 36.0) * 0.45;
 
                 float3 wireCol = tex.rgb * i.color.rgb * (skyCol * 0.55 + sunCol * 0.65) + sunCol * spec;
+                wireCol *= 1.-.38*sunShadow(i.world);
                 float fog = smoothstep(70.0, 300.0, i.depth);
+                fog *= 1.-_DrsPost*(1.-_DrsReflecting);
                 return fixed4(lerp(wireCol, fogCol, fog), 1.0);
             }
             ENDCG
         }
+        UsePass "TheDrs/SunDepth/CUTOUTDEPTH"
     }
 }

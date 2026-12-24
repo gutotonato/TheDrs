@@ -12,9 +12,11 @@ Shader "TheDrs/FoliageSurface"
         Pass
         {
             CGPROGRAM
+            #pragma target 3.0
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "Lighting.cginc"
 
             sampler2D _MainTex;
             float _Cutoff;
@@ -40,15 +42,7 @@ Shader "TheDrs/FoliageSurface"
             {
                 Varyings o;
                 float3 w = mul(unity_ObjectToWorld, v.vertex).xyz;
-                float sway = v.color.a;
-                float rain = saturate(_TheDrsRain);
-                float windAmp = lerp(0.14, 0.30, rain) * sway;
-                float gust = sin(_Time.y * 1.9 + w.x * 0.16 + w.z * 0.14)
-                           + 0.45 * sin(_Time.y * 3.4 + w.x * 0.35 - w.z * 0.27);
-                w.x += gust * windAmp;
-                w.z += cos(_Time.y * 1.6 + w.z * 0.19 - w.x * 0.11) * windAmp * 0.7;
-                w.y += sin(_Time.y * 2.5 + w.x * 0.22) * windAmp * 0.22;
-
+                w = leafWind(w,v.color.a,_TheDrsRain);
                 o.pos = mul(UNITY_MATRIX_VP, float4(w, 1.0));
                 o.world = w;
                 o.uv = v.texcoord.xy;
@@ -83,12 +77,19 @@ Shader "TheDrs/FoliageSurface"
                 float3 albedo = tex.rgb * i.color.rgb;
                 albedo *= lerp(1.0, 0.82, rain);
 
-                float3 lit = albedo * (hemi * 0.72 + sunCol * (direct * 0.72 + backLight * 0.42));
+                // Thin-leaf scattering approximation, with greater absorption in blue.
+                float thickness = lerp(.34,1.,saturate(tex.g));
+                float3 through = exp(-float3(.85,.38,1.65)*thickness);
+                float visibility = 1.-sunShadow(i.world+sunDir*.12)*(.69-.5*rain);
+                float3 lit = albedo*(hemi*.72+sunCol*visibility*
+                    (direct*.72+through*backLight*.98*(1.-.65*rain)));
 
                 float fog = smoothstep(75.0, 320.0, i.depth);
+                fog *= 1.-_DrsPost*(1.-_DrsReflecting);
                 return fixed4(lerp(lit, fogCol, fog), 1.0);
             }
             ENDCG
         }
+        UsePass "TheDrs/SunDepth/CUTOUTDEPTH"
     }
 }

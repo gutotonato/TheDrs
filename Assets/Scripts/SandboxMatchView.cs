@@ -227,7 +227,8 @@ internal sealed class SandboxMatchView
         trackMaterial = new Material(unlit) { color = new Color(0.24f, 0.31f, 0.38f) };
         mintMaterial = new Material(unlit) { color = new Color(0.42f, 0.93f, 0.74f) };
         splashMaterial = new Material(Resources.Load<Shader>("TheDrs/Maps/Spray")) { color = new Color(0.84f, 0.96f, 1.0f, 0.9f) };
-        rainMaterial = new Material(unlit) { color = new Color(0.76f, 0.84f, 0.94f, 0.75f) };
+        rainMaterial = new Material(splashMaterial) { color = new Color(.79f, .87f, .98f, .43f) };
+        rainMaterial.SetFloat("_RainStreak",1f);
         leafMaterial = new Material(splashMaterial) { color = new Color(.44f, .56f, .21f, .85f) };
         leafMaterial.SetFloat("_Leaf", 1f);
 
@@ -239,6 +240,12 @@ internal sealed class SandboxMatchView
         var material = new Material(shader);
         if (texture != null)
             material.mainTexture = Resources.Load<Texture2D>("TheDrs/Maps/Textures/" + texture);
+        if (material.HasProperty("_DetailData"))
+        {
+            string detail = texture ?? (effect == -6f ? "PisoPlaca" : effect == -7f ? "Wood" : "ConcretoLiso");
+            var data = Resources.Load<Texture2D>("TheDrs/Maps/Textures/" + detail + "Detail");
+            if (data) material.SetTexture("_DetailData",data);
+        }
         material.SetFloat("_TileMeters", meters);
         material.SetFloat("_SurfaceEffect", effect);
         material.SetFloat("_SpecStrength", specStrength);
@@ -414,7 +421,7 @@ internal sealed class SandboxMatchView
 
     private MeshFilter NewGrassCell()
     {
-        var go = new GameObject("Gramado");
+        var go = new GameObject("Gramado") { layer = SandboxLighting.GrassLayer };
         go.transform.SetParent(level.transform, false);
         var filter = go.AddComponent<MeshFilter>();
         filter.sharedMesh = new Mesh();
@@ -890,17 +897,17 @@ internal sealed class SandboxMatchView
         rm.simulationSpace = ParticleSystemSimulationSpace.World;
         rm.startLifetime = 0.85f;
         rm.startSpeed = 24f;
-        rm.startSize = 0.055f;
-        rm.maxParticles = 700;
+        rm.startSize = new ParticleSystem.MinMaxCurve(.012f,.026f);
+        rm.maxParticles = 1350;
         var rem = rainVfx.emission;
-        rem.rateOverTime = 520f;
+        rem.rateOverTime = 1450f;
         var rsh = rainVfx.shape;
         rsh.shapeType = ParticleSystemShapeType.Box;
         rsh.scale = new Vector3(38f, 1f, 38f);
         rsh.rotation = new Vector3(96f, 0f, 0f);
         ParticleSystemRenderer rpr = rainVfx.GetComponent<ParticleSystemRenderer>();
         rpr.renderMode = ParticleSystemRenderMode.Stretch;
-        rpr.velocityScale = 0.045f;
+        rpr.velocityScale = 0.018f;
         rpr.lengthScale = 3.2f;
 
         // Ambient Drifting Leaves / Sunlit Motes VFX

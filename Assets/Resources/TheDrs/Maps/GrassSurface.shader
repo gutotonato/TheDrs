@@ -12,9 +12,11 @@ Shader "TheDrs/GrassSurface"
         Pass
         {
             CGPROGRAM
+            #pragma target 3.0
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "Lighting.cginc"
 
             float4 _BaseColor;
             float4 _TipColor;
@@ -29,6 +31,7 @@ Shader "TheDrs/GrassSurface"
                 float tip : TEXCOORD0;
                 float depth : TEXCOORD1;
                 float tint : TEXCOORD2;
+                float3 world : TEXCOORD3;
             };
 
             Varyings vert(appdata_full v)
@@ -51,6 +54,7 @@ Shader "TheDrs/GrassSurface"
                 w.z += cos(_Time.y * 1.8 + w.z * 0.17) * windStrength * 0.65 * tip * tip;
 
                 o.pos = mul(UNITY_MATRIX_VP, float4(w, 1.0));
+                o.world = w;
                 o.tip = tip;
                 o.depth = -UnityObjectToViewPos(v.vertex).z;
                 o.tint = v.color.r;
@@ -70,6 +74,8 @@ Shader "TheDrs/GrassSurface"
 
                 float farBlend = smoothstep(14., 52., i.depth);
                 col = lerp(col, float3(.235,.405,.128) * (.85+.24*i.tint) * (1.-.26*rain), farBlend*.57);
+                float transmission = pow(saturate(dot(normalize(i.world-_WorldSpaceCameraPos),_TheDrsSunDir.xyz)),4.);
+                col *= (1.+.24*transmission*i.tip)*(1.-.46*sunShadow(i.world)*(1.-.8*rain));
                 float fog = smoothstep(55.0, 210.0, i.depth);
                 return fixed4(lerp(col, fogCol, fog), 1.0);
             }

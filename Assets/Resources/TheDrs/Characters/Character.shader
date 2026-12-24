@@ -17,6 +17,8 @@ Shader "TheDrs/CustomCharacter"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "../Maps/Lighting.cginc"
+            float4 _TheDrsSunDir, _TheDrsSunColor;
 
             sampler2D _MainTex;
             sampler2D _NormalTex;
@@ -52,15 +54,21 @@ Shader "TheDrs/CustomCharacter"
                 detail.xy *= 0.72;
                 half3 normal = normalize(input.normal * detail.z + input.tangent * detail.x + input.bitangent * detail.y);
                 half3 lightDir = normalize(half3(-0.5, 1.0, -0.65));
+                half3 viewDir = normalize(_WorldSpaceCameraPos - input.worldPosition);
+                lightDir = lerp(lightDir,_TheDrsSunDir.xyz,_DrsShadows);
+                half visibility = 1.-.72*sunShadow(input.worldPosition+normal*.045);
+                half3 rim = pow(saturate(1.-dot(normal,viewDir)),3.) *
+                    saturate(.4+dot(normal,lightDir)) * _TheDrsSunColor.rgb * (.18*visibility*_DrsShadows);
                 half key = saturate(dot(normal, lightDir));
                 half fill = saturate(dot(normal, normalize(half3(0.7, 0.3, 0.4))));
-                half3 light = half3(0.60, 0.66, 0.74) + key * half3(0.47, 0.43, 0.37) + fill * 0.18;
-                half3 viewDir = normalize(_WorldSpaceCameraPos - input.worldPosition);
+                half3 light = half3(0.60, 0.66, 0.74) + visibility * key * half3(0.47, 0.43, 0.37) + fill * 0.18;
+
                 half sheen = pow(saturate(dot(normal, normalize(lightDir + viewDir))), lerp(56.0, 7.0, surface.g));
                 half3 specular = sheen * lerp(half3(0.035, 0.035, 0.035), albedo * 0.30, surface.b) * key;
-                return fixed4(albedo * light + specular, 1);
+                return fixed4(albedo * light + specular + rim, 1);
             }
             ENDCG
         }
+        UsePass "TheDrs/SunDepth/CAMERADEPTH"
     }
 }

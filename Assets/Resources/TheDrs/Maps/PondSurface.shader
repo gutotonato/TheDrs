@@ -9,9 +9,11 @@ Shader "TheDrs/PondSurface"
         Pass
         {
             CGPROGRAM
+            #pragma target 3.0
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "Lighting.cginc"
             float4 _Source, _TheDrsSunDir, _TheDrsSunColor, _TheDrsSkyColor;
             float _TheDrsRain;
             struct Output { float4 pos : SV_POSITION; float3 world : TEXCOORD0; };
@@ -34,11 +36,13 @@ Shader "TheDrs/PondSurface"
                 float3 n = normalize(float3(slope.x,1,slope.y));
                 float3 view = normalize(_WorldSpaceCameraPos-i.world);
                 float fresnel = pow(1.-saturate(dot(n,view)),3.);
-                float3 sky = _TheDrsSkyColor.rgb;
+                clip(.5-_DrsReflecting);
+                float3 sky = planar(i.world,slope*.086,_TheDrsSkyColor.rgb);
                 float3 water = lerp(float3(.045,.245,.205), sky, .09+.53*fresnel);
                 float glint = pow(saturate(dot(n,normalize(view+_TheDrsSunDir.xyz))),180.);
                 float foam = (1.-smoothstep(.48,1.24,r)) * saturate(.43+slope.y*5.);
                 water += _TheDrsSunColor.rgb * (glint*.58+foam*.68);
+                water *= 1.-.32*sunShadow(i.world);
                 return fixed4(water, saturate(.32+.32*fresnel+foam+glint*.64));
             }
             ENDCG

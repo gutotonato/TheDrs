@@ -34,7 +34,7 @@ Shader "TheDrs/Muzzle" {
             half4 frag(Interpolators input) : SV_Target {
                 half4 sample = tex2D(_MainTex, input.uv);
                 half alpha = sample.a * _Tint.a;
-                return half4(sample.rgb * _Tint.rgb * alpha, alpha);
+                return half4(sample.rgb * _Tint.rgb * alpha * 1.65, alpha);
             }
             ENDCG
         }

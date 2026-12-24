@@ -4,6 +4,7 @@ Shader "TheDrs/MapSurface"
     {
         _ClubShade ("Club lighting", 2D) = "black" {}
         _ClubProbe ("Pool reflection", 2D) = "black" {}
+        _DetailData ("Normal RG, roughness B, cavity A", 2D) = "gray" {}
         _MainTex ("Albedo", 2D) = "white" {}
         _TileMeters ("Largura da textura em metros", Float) = 3
         _SurfaceEffect ("Acabamento de superfície", Float) = 0
@@ -16,9 +17,12 @@ Shader "TheDrs/MapSurface"
         Pass
         {
             CGPROGRAM
+            #pragma target 3.0
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "Lighting.cginc"
+            sampler2D _DetailData;
 
             sampler2D _MainTex, _ClubShade, _ClubProbe;
             float _TileMeters;
@@ -84,7 +88,7 @@ Shader "TheDrs/MapSurface"
                 return max(lines.x,lines.y)*(1.-smoothstep(.18,.6,max(aa.x,aa.y)));
             }
 
-            fixed4 frag(Varyings i) : SV_Target
+            half4 frag(Varyings i) : SV_Target
             {
                 float3 sunDir = length(_TheDrsSunDir.xyz) > 0.1 ? normalize(_TheDrsSunDir.xyz) : normalize(float3(-0.58, 0.45, 0.68));
                 float3 sunCol = length(_TheDrsSunColor.rgb) > 0.05 ? _TheDrsSunColor.rgb : float3(1.16, 0.98, 0.80);
@@ -101,17 +105,20 @@ Shader "TheDrs/MapSurface"
                 if (_SurfaceEffect > 2.5)
                 {
                     float pulse = 0.92 + 0.08 * sin(_Time.y * 3.0 + i.world.x * 0.5);
-                    float3 em = i.color.rgb * (1.28 * pulse);
-                    return fixed4(lerp(em, fogCol, smoothstep(95.0, 320.0, i.depth) * 0.5), 1.0);
+                    float3 em = i.color.rgb * (1.86 * pulse);
+                    return half4(lerp(em, fogCol, smoothstep(95.0, 320.0, i.depth) * 0.5), 1.0);
                 }
 
                 float2 clubUV = (i.world.xz + float2(84.,10.)) / 80.;
                 float3 atlas = tex2D(_ClubShade, saturate(clubUV)).rgb;
                 float inside = 1.-smoothstep(.44,.5,max(abs(clubUV.x-.5),abs(clubUV.y-.5)));
                 float shadow = lerp(atlas.r,atlas.g,smoothstep(.45,.85,sunDir.y))*inside*(1.-.75*rain);
+                float dynamicShadow = sunShadow(i.world + N*.045)*(1.-.78*rain);
                 float2 p = i.world.xz;
                 if (_SurfaceEffect > .5 && _SurfaceEffect < 1.5)
                 {
+                    clip(.5-_DrsReflecting);
+                    shadow = max(shadow,dynamicShadow);
                     float t = _Time.y;
                     float2 adv = float2(.26,-.17)*t;
                     float2 ripple = float2(noise2(p*3.1+adv),noise2(p.yx*4.3-adv))-.5;
@@ -129,33 +136,40 @@ Shader "TheDrs/MapSurface"
                     float3 reflection = lerp(sky,scenery*.83+float3(.055,.123,.172),
                         smoothstep(.055,.24,length(scenery))*
                         (1.-smoothstep(19.,32.,length(p-float2(-62.,20.)))));
+                    reflection = planar(i.world,ripple*.018,reflection);
                     float bank = smoothstep(.03,.95,atlas.b);
-                    float shallow = max(bank,1.-smoothstep(2.,7.,length(p-float2(-49.5,27.))));
+                    float2 q = p-float2(-30.5,27.);
+                    float2 site = float2(dot(q,float2(.78801,-.61566)),dot(q,float2(.61566,.78801)));
+                    float kids = smoothstep(-6.,-3.,site.x)*smoothstep(-27.,-22.,site.y);
+                    float shelf = smoothstep(-11.,-9.5,site.y);
+                    float shallow = max(bank,max(shelf,.7*kids));
                     float2 bed = p - V.xz*(1.08-.66*shallow) + ripple*.084;
                     float2 cells = bed*12.;
                     float grout = joints(cells,.033);
-                    float2 flow = bed*5.4+1.65*ripple;
-                    float caustic = abs(sin(flow.x+t*.54+sin(flow.y*1.6))+
-                                        cos(flow.y-t*.75+sin(flow.x*1.3)));
-                    float light = pow(saturate(1.-caustic),6.)*(1.-smoothstep(9.,28.,i.depth));
+                    float2 flow = bed*4.2+1.9*ripple;
+                    float3 waves = float3(flow.x, dot(flow,float2(-.5,.866)),dot(flow,float2(-.5,-.866)));
+                    waves += sin(waves.yzx*1.3+t*.73)+t*float3(.74,-.56,.35);
+                    float caustic = abs(dot(sin(waves),float3(.7,.8,.65)));
+                    float light = pow(saturate(1.-caustic),5.)*(1.-smoothstep(12.,35.,i.depth))*
+                                  (1.-rain)*(1.-shadow);
                     float3 pool = lerp(float3(.048,.32,.568),float3(.22,.71,.751),shallow);
                     pool *= (.76+.38*incidence)*(.92+.15*grain(floor(cells))-.17*grout);
                     pool += float3(.45,.87,1.)*light*(.13+.28*shallow);
                     pool *= (1.-.43*shadow)*(.86+.17*sunCol);
-                    float3 water = lerp(pool,reflection,.075+.51*fr);
+                    float3 water = lerp(pool,reflection,.105+.68*fr);
                     water += sunCol*pow(saturate(dot(wn,H)),285.)*1.65*(1.-shadow);
-                    return fixed4(lerp(water,fogCol,smoothstep(80.,320.,i.depth)),1.);
+                    return half4(lerp(water,fogCol,smoothstep(80.,320.,i.depth)*(1.-_DrsPost)),1.);
                 }
 
                 float3 tex = tex2D(_MainTex, i.uv).rgb;
                 // Crisp realistic surface detail (pedra portuguesa, intertravado, bark, grass, skate concrete)
                 float3 albedo = lerp(float3(1, 1, 1), tex * 1.18, 0.84) * i.color.rgb;
                 // Subtle large-scale macro variation so lawns & stone don't look tiled
-                float macro = 0.94 + 0.06 * sin(i.world.x * 0.075) * cos(i.world.z * 0.075);
+                float macro = .89+.15*noise2(p*.135)+.062*noise2(p*.62);
                 albedo *= macro;
                 if (_SurfaceEffect < -6.5)
                 {
-                    float2 d = p-float2(-54.718,14.054);
+                    float2 d = p-float2(-55.099,17.739);
                     float2 straw = float2(atan2(d.y,d.x)*105.,length(d)*2.);
                     float fibers = noise2(straw)*.44+noise2(straw*3.)*.21;
                     albedo = i.color.rgb*(.68+fibers-.12*frac(straw.y*2.));
@@ -219,7 +233,7 @@ Shader "TheDrs/MapSurface"
                 localDeck = float2(dot(localDeck,float2(.78801,-.61566)),dot(localDeck,float2(.61566,.78801)));
                 bool timber = _SurfaceEffect == .25 && abs(i.world.y-1.07)<.12 && N.y>.9;
                 if (timber && inside>.9 && (length(p-float2(-53.65,14.45))<3.73 ||
-                    (localDeck.x > -21.1 && localDeck.x < 17. && localDeck.y > -30. && localDeck.y < 3.)))
+                    (localDeck.x > -29.1 && localDeck.x < 17. && localDeck.y > -39. && localDeck.y < 6.6)))
                 {
                     float2 board = localDeck / float2(2.4,.235);
                     board.x += grain(float2(floor(board.y),.18));
@@ -230,17 +244,26 @@ Shader "TheDrs/MapSurface"
                 // Darken slightly when wet during tropical rain
                 albedo *= lerp(1.0, 0.80, rain * saturate(N.y * 0.8 + 0.2));
 
-                // Fortnite / Rob Run hemisphere + warm golden directional light
+                // Match the dominant-axis projection in vert without mesh tangents.
+                float4 material = tex2D(_DetailData,i.uv);
+                float3 axis = abs(N);
+                float3 slope = axis.y>=max(axis.x,axis.z) ? float3(material.r-.5,0.,material.g-.5) :
+                              (axis.x>axis.z ? float3(0.,material.g-.5,material.r-.5) :
+                                              float3(material.rg-.5,0.));
+                N = normalize(N+(slope-N*dot(N,slope))*1.32);
+                float receiver = (1.-smoothstep(.14,.47,abs(i.world.y-1.03)))*saturate(N.y);
+                float shade = max(shadow*receiver,dynamicShadow);
+                float rough = clamp(material.b-.37*rain*saturate(N.y),.14,.98);
                 float ndotl = dot(N, sunDir);
                 float direct = smoothstep(-0.18, 0.88, ndotl);
                 float3 hemi = lerp(gndCol, skyCol, N.y * 0.5 + 0.5);
-                float3 lit = albedo * (hemi * 0.68 + sunCol * direct * 0.78);
+                float3 lit = albedo * (hemi * .72 * material.a + sunCol * direct * .78*(1.-shade*.78));
 
                 // Specular & Fresnel reflection (stronger on Glass, Metal, and Rain-wet surfaces!)
                 float wetBoost = rain * saturate(N.y + 0.25);
                 float specStr = _SpecStrength + wetBoost * 0.55;
-                float specPow = lerp(_SpecPower, 64.0, wetBoost);
-                float spec = pow(saturate(dot(N, H)), specPow) * specStr;
+                float specPow = lerp(_SpecPower,lerp(135.,6.,rough*rough),.72);
+                float spec = pow(saturate(dot(N, H)), specPow) * specStr*(1.-rough*.74)*(1.-shade);
                 float fresnel = pow(1.0 - saturate(dot(N, V)), 3.5);
 
                 if (_SurfaceEffect > 1.5 && _SurfaceEffect < 2.5)
@@ -256,14 +279,13 @@ Shader "TheDrs/MapSurface"
                     lit += sunCol * spec + skyCol * fresnel * (0.08 + wetBoost * 0.30);
                 }
 
-                // The baked projection belongs to the horizontal terrace only.
-                float receiver = (1.-smoothstep(.14,.47,abs(i.world.y-1.03)))*saturate(N.y);
-                lit *= 1.-shadow*receiver*.49;
+
                 // Atmospheric horizon fog matching golden-hour sky
-                float fogFactor = smoothstep(75.0, 340.0, i.depth);
-                return fixed4(lerp(lit, fogCol, fogFactor), 1.0);
+                float fogFactor = smoothstep(75.,340.,i.depth)*(1.-_DrsPost*(1.-_DrsReflecting));
+                return half4(lerp(lit, fogCol, fogFactor), 1.0);
             }
             ENDCG
         }
+        UsePass "TheDrs/SunDepth/CAMERADEPTH"
     }
 }
