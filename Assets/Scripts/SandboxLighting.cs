@@ -52,7 +52,9 @@ internal sealed class SandboxLighting : MonoBehaviour
     {
         Shader.SetGlobalFloat("_DrsPost", finish && depthSupported ? 1 : 0);
         Shader.SetGlobalFloat("_DrsMirrorStrength",0);
-        if (depthShader && depthShader.isSupported && Time.unscaledTime >= nextShadow)
+        var p=DrsPreferences.Current;
+        if(p.shadows==0) Shader.SetGlobalFloat("_DrsShadows",0);
+        else if (depthShader && depthShader.isSupported && Time.unscaledTime >= nextShadow)
         {
             if (!sun)
             {
@@ -74,8 +76,9 @@ internal sealed class SandboxLighting : MonoBehaviour
             sun.RenderWithShader(depthShader,"RenderType");
             Shader.SetGlobalTexture("_DrsShadow",shadow);
             Shader.SetGlobalFloat("_DrsShadows",1);
-            nextShadow = Time.unscaledTime + 1f/24;
+            nextShadow = Time.unscaledTime + 1f/p.shadows;
         }
+        if(!p.mirror)return;
         GeometryUtility.CalculateFrustumPlanes(eye,planes);
         // Only one reflector per frame. The stream uses the pond elevation.
         if (!Reflect(new Bounds(new Vector3(-51,.70f,21),new Vector3(46,.2f,48))))
@@ -127,6 +130,13 @@ internal sealed class SandboxLighting : MonoBehaviour
     void OnRenderImage(RenderTexture source, RenderTexture destination)
     {
         if (!finish) { Graphics.Blit(source,destination); return; }
+        var p=DrsPreferences.Current;
+        finish.SetFloat("_AOIntensity",p.ao?1:0);
+        if(!p.bloom || p.flashes){
+            finish.SetTexture("_Glow",Texture2D.blackTexture);
+            Composite(source,destination);
+            return;
+        }
         int w = Mathf.Max(1,source.width/4), h = Mathf.Max(1,source.height/4);
         var glow = RenderTexture.GetTemporary(w,h,0,source.format);
         var temp = RenderTexture.GetTemporary(w,h,0,source.format);
@@ -141,15 +151,20 @@ internal sealed class SandboxLighting : MonoBehaviour
             finish.SetVector("_StepUV",new Vector4(0,1f/h,0,0));
             Graphics.Blit(temp,glow,finish,1);
             finish.SetTexture("_Glow",glow);
-            finish.SetMatrix("_ViewToWorld",eye.cameraToWorldMatrix);
-            finish.SetVector("_RayScale",new Vector4(1/eye.projectionMatrix.m00,1/eye.projectionMatrix.m11,0,0));
-            Graphics.Blit(source,destination,finish,2);
+            Composite(source,destination);
         }
         finally
         {
             RenderTexture.ReleaseTemporary(temp);
             RenderTexture.ReleaseTemporary(glow);
         }
+    }
+
+    void Composite(RenderTexture source, RenderTexture destination)
+    {
+        finish.SetMatrix("_ViewToWorld",eye.cameraToWorldMatrix);
+        finish.SetVector("_RayScale",new Vector4(1/eye.projectionMatrix.m00,1/eye.projectionMatrix.m11,0,0));
+        Graphics.Blit(source,destination,finish,2);
     }
 
     void OnDisable()

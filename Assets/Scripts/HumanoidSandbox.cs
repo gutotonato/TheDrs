@@ -76,7 +76,7 @@ public sealed partial class HumanoidSandbox : MonoBehaviour
     internal float AimPitch => cameraPitch;
     internal Vector3 WorldMovementInput => Cursor.lockState == CursorLockMode.Locked && combat != null && !combat.IsArsenalOpen
         ? Quaternion.Euler(0f, cameraYaw, 0f) * Vector3.ClampMagnitude(
-            new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical")), 1f)
+            new Vector3(MoveAxis(true), 0f, MoveAxis(false)), 1f)
         : Vector3.zero;
 
     internal static HumanoidSandbox CreateRemote(SandboxCombatant state)
@@ -275,23 +275,23 @@ public sealed partial class HumanoidSandbox : MonoBehaviour
         float frame = Mathf.Min(Time.deltaTime, 0.045f);
 
         if (showingMenu) { PreviewFrame(frame); return; }
-        if (Input.GetKeyDown(KeyCode.Alpha1)) SelectCharacter(0);
-        if (Input.GetKeyDown(KeyCode.Alpha2)) SelectCharacter(1);
-        if (Input.GetKeyDown(KeyCode.Alpha3)) SelectCharacter(2);
+        if (Key(DrsKey.One,Input.GetKeyDown(KeyCode.Alpha1))) SelectCharacter(0);
+        if (Key(DrsKey.Two,Input.GetKeyDown(KeyCode.Alpha2))) SelectCharacter(1);
+        if (Key(DrsKey.Three,Input.GetKeyDown(KeyCode.Alpha3))) SelectCharacter(2);
         if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
 
         // Shoulder switch (T or Middle Click — prototype OnSwitchAimShoulder)
-        if (Input.GetKeyDown(KeyCode.T) || Input.GetMouseButtonDown(2))
+        if (Key(DrsKey.Shoulder,Input.GetKeyDown(KeyCode.T) || Input.GetMouseButtonDown(2)))
             shoulderSide = -shoulderSide;
 
         // Camera look
         frameTurnDelta = Vector2.zero;
         bool arsenalOpen = combat != null && combat.IsArsenalOpen;
-        if (!arsenalOpen && (Cursor.lockState == CursorLockMode.Locked || Input.GetMouseButton(1)))
+        if (!arsenalOpen && (Cursor.lockState == CursorLockMode.Locked || Key(DrsKey.Aim,Input.GetMouseButton(1),false)))
         {
             float aimSens = combat != null && combat.IsAiming ? 0.62f : 1f;
-            float mx = Input.GetAxisRaw("Mouse X") * 2.75f * aimSens;
-            float my = Input.GetAxisRaw("Mouse Y") * 2.45f * aimSens;
+            Vector2 look = LookInput(aimSens);
+            float mx=look.x, my=look.y;
             cameraYaw += mx;
             cameraPitch = Mathf.Clamp(cameraPitch - my, -52f, 58f);
             frameTurnDelta = new Vector2(mx, my);
@@ -317,20 +317,20 @@ public sealed partial class HumanoidSandbox : MonoBehaviour
         bool drivingCar = combat != null && combat.DrivingCar;
         Vector2 input = arsenalOpen || drivingCar
             ? Vector2.zero
-            : Vector2.ClampMagnitude(new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")), 1f);
+            : Vector2.ClampMagnitude(new Vector2(MoveAxis(true), MoveAxis(false)), 1f);
 
         // Crouch: C toggles, LeftControl holds
-        if (!arsenalOpen && Input.GetKeyDown(KeyCode.C)) crouchToggle = !crouchToggle;
-        bool holdCrouch = !arsenalOpen && Input.GetKey(KeyCode.LeftControl);
+        if (!arsenalOpen && Key(DrsKey.DuckToggle,Input.GetKeyDown(KeyCode.C))) crouchToggle = !crouchToggle;
+        bool holdCrouch = !arsenalOpen && Key(DrsKey.Duck,Input.GetKey(KeyCode.LeftControl),false);
         bool aiming = combat != null && combat.IsAiming;
-        bool walking = !arsenalOpen && (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt));
+        bool walking = !arsenalOpen && (Key(DrsKey.Walk,Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt),false));
         bool wantSprint = !arsenalOpen && !walking && !aiming && grounded && input.y > 0.55f &&
-            (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+            (Key(DrsKey.Sprint,Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift),false));
         if (wantSprint) crouchToggle = false;
         crouching = (crouchToggle || holdCrouch) && !wantSprint;
 
         // Jump (Space)
-        if (!arsenalOpen && !drivingCar && grounded && Input.GetKeyDown(KeyCode.Space))
+        if (!arsenalOpen && !drivingCar && grounded && Key(DrsKey.Jump,Input.GetKeyDown(KeyCode.Space)))
         {
             crouchToggle = false;
             crouching = false;
@@ -626,6 +626,7 @@ public sealed partial class HumanoidSandbox : MonoBehaviour
 
     private void LateUpdate()
     {
+        UpdateOverlay();
         if (remote || showingMenu) return;
         PlaceCamera(1f - Mathf.Exp(-15f * Time.deltaTime));
         combat?.SyncCameraAtmosphere(followCamera.transform.position);
@@ -638,7 +639,7 @@ public sealed partial class HumanoidSandbox : MonoBehaviour
 
         float effPitch = Mathf.Clamp(cameraPitch - camRecoilPitch, -58f, 62f);
         float effYaw = cameraYaw + camRecoilYaw;
-        Quaternion orbit = Quaternion.Euler(effPitch, effYaw, camRollKick);
+        Quaternion orbit = Quaternion.Euler(effPitch, effYaw, camRollKick * Pref.shake/100f);
 
         // Prototype camera heights: PlayerCameraRoot=1.55m standing, CloseToGround=0.98m crouching
         float pivotHeight = Mathf.Lerp(1.54f, 1.02f, crouchWeight);
@@ -646,8 +647,8 @@ public sealed partial class HumanoidSandbox : MonoBehaviour
 
         WeaponSpec spec = combat != null ? combat.ActiveSpec : SandboxWeaponCatalog.Get(0);
         float aimFov = spec != null && spec.fovAim > 10f ? spec.fovAim : 46f;
-        float baseFov = Mathf.Lerp(58f, 63f, sprintWeight);
-        float targetFov = Mathf.Lerp(baseFov, aimFov, aimWeight) + camFovKick;
+        float baseFov = Pref.fov + 5f * sprintWeight * Pref.shake/100f;
+        float targetFov = Mathf.Lerp(baseFov, aimFov, aimWeight) + camFovKick * Pref.shake/100f;
 
         float sideOffset = Mathf.Lerp(0.54f, 0.46f, aimWeight) * shoulderBlend;
         float backDist = Mathf.Lerp(cameraDistance, 1.85f, aimWeight);
@@ -702,7 +703,9 @@ public sealed partial class HumanoidSandbox : MonoBehaviour
             };
         }
 
-        float scale = Mathf.Clamp(Screen.width / 960f, 0.55f, 1.7f);
+        float scale = Mathf.Min(Screen.width/850f, Screen.height/475f, Screen.width/960f * Pref.hud/100f);
+        var oldColor=GUI.color;
+        if(Cursor.lockState==CursorLockMode.Locked) GUI.color=new Color(1,1,1,Pref.opacity/100f);
         Matrix4x4 previous = GUI.matrix;
         GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
         float height = Screen.height / scale;
@@ -714,13 +717,15 @@ public sealed partial class HumanoidSandbox : MonoBehaviour
         string posture = crouching ? "Agachado" : sprintWeight > 0.5f ? "Corrida" : (combat != null && combat.IsAiming ? "Mirando" : "Em pé");
         Text(new Rect(32f, 48f, 174f, 20f), $"{CharacterNames[selected]}  ·  {posture}", 12, Mint);
 
-        // Bottom compact control strip
+        if(Pref.tips)
+        {
         Fill(new Rect(20f, height - 54f, width - 40f, 38f), Ink);
         Text(new Rect(30f, height - 53f, width - 56f, 18f),
-            "WASD mover  ·  Shift correr  ·  C/Ctrl agachar  ·  Espaço pular  ·  1/2/3 personagem  ·  T trocar ombro", 12, Paper);
+            Pref.moveHint ?? "WASD mover  ·  Shift correr  ·  C/Ctrl agachar  ·  Espaço pular  ·  1/2/3 personagem  ·  T trocar ombro", 12, Paper);
         Text(new Rect(30f, height - 35f, width - 56f, 18f),
-            "LMB atirar  ·  RMB mirar  ·  R recarregar  ·  G trocar arma  ·  M modo de tiro  ·  H guardar  ·  Tab arsenal  ·  V golpe", 12, Mint);
+            Pref.fireHint ?? "LMB atirar  ·  RMB mirar  ·  R recarregar  ·  G trocar arma  ·  M modo de tiro  ·  H guardar  ·  Tab arsenal  ·  V golpe", 12, Mint);
 
+        }
         combat?.Draw(width, height);
 
         // Top-right quick buttons when cursor unlocked
@@ -737,9 +742,11 @@ public sealed partial class HumanoidSandbox : MonoBehaviour
 #if UNITY_WEBGL && !UNITY_EDITOR
             if (!leaving && Action(new Rect(width - 196f,166f,176f,30f),"Menu principal"))
                 StartCoroutine(ReturnToMenu());
+            if(CustomInput && Action(new Rect(width-196f,202f,176f,30f),"Configurações")) DrsMenuEvent("settings");
 #endif
         }
 
+        GUI.color=oldColor;
         GUI.matrix = previous;
     }
 

@@ -123,6 +123,9 @@ public sealed class SandboxCombat : MonoBehaviour
     private static readonly Color Paper = new Color32(238, 245, 252, 255);
     private static readonly Color Muted = new Color32(154, 174, 194, 255);
 
+    float killUntil;
+    internal float ShotSpread => bloom;
+    static DrsPreferences Pref => DrsPreferences.Current;
     internal int ActiveWeaponIndex => activeWeapon;
     internal int HolsteredWeaponIndex => activeWeapon == 0 ? holsteredBackup : secondaryWeapon;
     internal WeaponSpec ActiveSpec => SandboxWeaponCatalog.Get(self != null && self.goat ? 0 : activeWeapon);
@@ -137,7 +140,7 @@ public sealed class SandboxCombat : MonoBehaviour
     internal float MovementScale => self != null && objective != null ? self.speed : 1f;
     internal SandboxCombatant LocalState => self;
     internal bool IsAiming => !IsDead && !BlocksWeapons && !reloading && !swapping && !meleeing && !arsenalOpen
-        && activeWeapon > 0 && Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButton(1);
+        && activeWeapon > 0 && Cursor.lockState == CursorLockMode.Locked && local.Key(DrsKey.Aim,Input.GetMouseButton(1),false);
     internal float ReloadNormalized => reloading && reloadEndAt > reloadStartAt
         ? Mathf.Clamp01((Time.unscaledTime - reloadStartAt) / (reloadEndAt - reloadStartAt)) : 0f;
     internal float SwapNormalized => swapping && swapDuration > 0.01f
@@ -292,14 +295,14 @@ public sealed class SandboxCombat : MonoBehaviour
         matchView.Tick(dt);
 
         // Arsenal drawer toggle (Tab or B)
-        if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.B))
+        if (local.Key(DrsKey.Arsenal,Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.B)))
         {
             arsenalOpen = !arsenalOpen;
             Cursor.lockState = arsenalOpen ? CursorLockMode.None : CursorLockMode.Locked;
         }
 
         // Weather / Time-of-day toggle (L)
-        if (!arsenalOpen && HasMap && Input.GetKeyDown(KeyCode.L))
+        if (!arsenalOpen && HasMap && local.Key(DrsKey.Weather,Input.GetKeyDown(KeyCode.L)))
             matchView?.CycleWeather();
 
         // Decay dynamic bloom
@@ -309,14 +312,14 @@ public sealed class SandboxCombat : MonoBehaviour
         {
             if (!arsenalOpen && (objective == null || (objective.winner < 0 && objective.interval <= 0f)))
             {
-                if (Input.GetKeyDown(KeyCode.Q)) pendingAbilities |= 1;
-                if (Input.GetKeyDown(KeyCode.E)) pendingAbilities |= 2;
-                if (Input.GetKeyDown(KeyCode.F)) pendingAbilities |= 4;
+                if (local.Key(DrsKey.Q,Input.GetKeyDown(KeyCode.Q))) pendingAbilities |= 1;
+                if (local.Key(DrsKey.E,Input.GetKeyDown(KeyCode.E))) pendingAbilities |= 2;
+                if (local.Key(DrsKey.F,Input.GetKeyDown(KeyCode.F))) pendingAbilities |= 4;
             }
             TickSwap(now);
             TickReload(now);
             TickMelee(now);
-            HandleWeaponControls(now);
+            if(!local.SettingsOpen) HandleWeaponControls(now);
         }
         else
         {
@@ -334,11 +337,11 @@ public sealed class SandboxCombat : MonoBehaviour
         {
             if (DrivingCar)
             {
-                pendingCarJump |= Input.GetKeyDown(KeyCode.Space);
-                pendingFire |= Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButtonDown(0);
+                pendingCarJump |= local.Key(DrsKey.Jump,Input.GetKeyDown(KeyCode.Space));
+                pendingFire |= Cursor.lockState == CursorLockMode.Locked && local.Key(DrsKey.Fire,Input.GetMouseButtonDown(0));
             }
-            else if (self.goat && (Input.GetKeyDown(KeyCode.V) ||
-                (Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButtonDown(0))))
+            else if (self.goat && (local.Key(DrsKey.Melee,Input.GetKeyDown(KeyCode.V)) ||
+                (Cursor.lockState == CursorLockMode.Locked && local.Key(DrsKey.Fire,Input.GetMouseButtonDown(0)))))
             {
                 TryMelee(now);
             }
@@ -346,7 +349,7 @@ public sealed class SandboxCombat : MonoBehaviour
         }
 
         // G swaps the active and secondary weapons.
-        if (Input.GetKeyDown(KeyCode.G))
+        if (local.Key(DrsKey.Swap,Input.GetKeyDown(KeyCode.G)))
         {
             if (activeWeapon == 0)
             {
@@ -365,7 +368,7 @@ public sealed class SandboxCombat : MonoBehaviour
         }
 
         // Holster / Unholster ("guardar / sacar arma": H or X)
-        if (Input.GetKeyDown(KeyCode.H) || Input.GetKeyDown(KeyCode.X))
+        if (local.Key(DrsKey.Store,Input.GetKeyDown(KeyCode.H) || Input.GetKeyDown(KeyCode.X)))
         {
             ToggleHolster();
         }
@@ -374,24 +377,24 @@ public sealed class SandboxCombat : MonoBehaviour
         if (!arsenalOpen)
         {
             float scroll = Input.mouseScrollDelta.y;
-            if (scroll > 0.1f || Input.GetKeyDown(KeyCode.RightBracket)) CycleArsenal(+1);
-            else if (scroll < -0.1f || Input.GetKeyDown(KeyCode.LeftBracket)) CycleArsenal(-1);
+            if (local.Key(DrsKey.Next,scroll > 0.1f || Input.GetKeyDown(KeyCode.RightBracket))) CycleArsenal(+1);
+            else if (local.Key(DrsKey.Previous,scroll < -0.1f || Input.GetKeyDown(KeyCode.LeftBracket))) CycleArsenal(-1);
         }
 
-        if (Input.GetKeyDown(KeyCode.M) && activeWeapon > 0 && ActiveSpec.automatic)
+        if (local.Key(DrsKey.Mode,Input.GetKeyDown(KeyCode.M)) && activeWeapon > 0 && ActiveSpec.automatic)
         {
             automatic = !automatic;
             Play(audioBank.DryClick, 0.42f);
         }
 
         // Reload (R)
-        if (Input.GetKeyDown(KeyCode.R) && activeWeapon > 0)
+        if (local.Key(DrsKey.Reload,Input.GetKeyDown(KeyCode.R)) && activeWeapon > 0)
         {
             TryStartReload(now);
         }
 
         // Melee (V)
-        if (Input.GetKeyDown(KeyCode.V))
+        if (local.Key(DrsKey.Melee,Input.GetKeyDown(KeyCode.V)))
         {
             TryMelee(now);
         }
@@ -399,8 +402,8 @@ public sealed class SandboxCombat : MonoBehaviour
         // Fire / Unarmed punch (Left Click when cursor is locked)
         if (!arsenalOpen && Cursor.lockState == CursorLockMode.Locked)
         {
-            bool pressed = Input.GetMouseButtonDown(0);
-            bool held = Input.GetMouseButton(0);
+            bool pressed = local.Key(DrsKey.Fire,Input.GetMouseButtonDown(0));
+            bool held = local.Key(DrsKey.Fire,Input.GetMouseButton(0),false);
 
             if (activeWeapon == 0)
             {
@@ -576,7 +579,13 @@ public sealed class SandboxCombat : MonoBehaviour
             {
                 dryUntil = now + 0.35f;
                 Play(audioBank.DryClick, 0.65f);
-                TryStartReload(now);
+                if(Pref.autoSwap && secondaryWeapon>0 && mags[secondaryWeapon]>0)
+                {
+                    int other=secondaryWeapon;
+                    secondaryWeapon=activeWeapon;
+                    BeginSwap(other);
+                }
+                else if(Pref.autoReload) TryStartReload(now);
             }
             return;
         }
@@ -616,7 +625,7 @@ public sealed class SandboxCombat : MonoBehaviour
 
         // Trigger weapon mechanical animation, muzzle flash, brass shell, tracers, impacts, camera kick & audio!
         local.OnLocalShot(spec, hitPoints, hitBodies);
-        Play(audioBank.ShotFor(spec), 0.78f);
+        Play(audioBank.ShotFor(spec), 0.78f*Pref.shots/100f);
         if (spec.id == "harris500" || spec.id == "ordr12") StartCoroutine(DelayedPumpSound());
         bloom = Mathf.Min(bloom + Mathf.Clamp(spec.recoilPitch * 0.45f, 0.35f, 2.2f), 5.5f);
 
@@ -792,6 +801,7 @@ public sealed class SandboxCombat : MonoBehaviour
         }
         if (!first)
         {
+            if(next.kills>self.kills)killUntil=Time.unscaledTime+1.35f;
             if (next.hits != self.hits) TriggerHitFeedback(next.damage, next.headshot > 0);
             if (next.hurt != self.hurt) hurtUntil = Time.unscaledTime + 0.28f;
             if (next.motionRevision != self.motionRevision) local.ApplyAuthoritativeMotion(next);
@@ -866,7 +876,7 @@ public sealed class SandboxCombat : MonoBehaviour
 
     private void Play(AudioClip clip, float volume)
     {
-        if (clip != null && voice != null) voice.PlayOneShot(clip, volume);
+        if (clip != null && voice != null) voice.PlayOneShot(clip, volume*Pref.effects/100f);
     }
 
     private void OnDestroy()
@@ -899,8 +909,16 @@ public sealed class SandboxCombat : MonoBehaviour
     {
         EnsureStyles();
         float now = Time.unscaledTime;
-        DrawObjectives(width, height);
-        DrawAbilities(height);
+        if(Pref.objectives || Cursor.lockState!=CursorLockMode.Locked) DrawObjectives(width, height);
+        var baseMatrix=GUI.matrix;
+        void MoveCard(float x,float y,float oldX,float oldY,float w,float h)
+        {
+            GUI.matrix=baseMatrix*Matrix4x4.Translate(new Vector3(20+(width-w-40)*x/100-oldX,
+                84+(height-h-146)*y/100-oldY,0));
+        }
+        MoveCard(Pref.skillX,Pref.skillY,20,height-106,434,44);
+        if(Pref.abilities) DrawAbilities(height);
+        MoveCard(Pref.lifeX,Pref.lifeY,20,84,250,58);
 
         // Top-left status & HP card (below title card)
         Box(new Rect(20f, 84f, 250f, 58f), Ink);
@@ -917,6 +935,7 @@ public sealed class SandboxCombat : MonoBehaviour
         float hpFraction = Mathf.Clamp01(hp / (float)Mathf.Max(1, self?.maxHp ?? 100));
         Box(new Rect(30f, 130f, 230f * hpFraction, 4f), self?.shield > 0 ? Gold : hpFraction > 0.35f ? Mint : Crimson);
 
+        MoveCard(Pref.ammoX,Pref.ammoY,width-252,height-134,232,72);
         // Bottom-right weapon & ammo card
         WeaponSpec spec = ActiveSpec;
         Box(new Rect(width - 252f, height - 134f, 232f, 72f), Ink);
@@ -955,6 +974,8 @@ public sealed class SandboxCombat : MonoBehaviour
             }
         }
 
+        GUI.matrix=baseMatrix;
+        if(Pref.kill && now<killUntil) GUI.Label(new Rect(width*.5f-100,height*.5f+45,200,28),"ELIMINAÇÃO",hudCenter);
         // Respawn banner
         if (IsDead)
         {
@@ -965,7 +986,7 @@ public sealed class SandboxCombat : MonoBehaviour
         // Dynamic Crosshair (spread-responsive + sniper reticle on SR Reaper ADS!)
         if (!IsDead && !arsenalOpen && Cursor.lockState == CursorLockMode.Locked)
         {
-            DrawDynamicReticle(width * 0.5f, height * 0.5f);
+            if(!local.CustomInput) DrawDynamicReticle(width * 0.5f, height * 0.5f);
         }
 
         // Hitmarker + floating damage (Gold for Headshot, Mint for Body)
@@ -973,7 +994,7 @@ public sealed class SandboxCombat : MonoBehaviour
         {
             float cx = width * 0.5f, cy = height * 0.5f;
             Color hc = lastHitHeadshot ? Gold : Mint;
-            for (int i = 0; i < 4; i++)
+            if(Pref.hit) for (int i = 0; i < 4; i++)
             {
                 Matrix4x4 m = GUI.matrix;
                 GUI.matrix = m * Matrix4x4.TRS(new Vector3(cx, cy, 0f), Quaternion.Euler(0, 0, 45 + i * 90), Vector3.one);
@@ -981,12 +1002,12 @@ public sealed class SandboxCombat : MonoBehaviour
                 GUI.matrix = m;
             }
             hudBold.normal.textColor = hc;
-            GUI.Label(new Rect(cx + 22f, cy - 26f, 90f, 22f), lastHitHeadshot ? $"-{lastHitDamage} HS" : $"-{lastHitDamage}", hudBold);
+            if(Pref.damage) GUI.Label(new Rect(cx + 22f, cy - 26f, 90f, 22f), lastHitHeadshot ? $"-{lastHitDamage} HS" : $"-{lastHitDamage}", hudBold);
             hudBold.normal.textColor = Paper;
         }
 
         // Hurt screen border pulse
-        if (hurtUntil > now)
+        if (Pref.hurt && hurtUntil > now)
         {
             Color danger = new Color(0.96f, 0.22f, 0.20f, 0.65f);
             Box(new Rect(0, 0, width, 5f), danger);
@@ -1005,9 +1026,9 @@ public sealed class SandboxCombat : MonoBehaviour
             Vector3 sp = local.AimCamera.WorldToViewportPoint(marker);
             if (sp.z <= 0f || sp.z > 85f || sp.x < 0f || sp.x > 1f || sp.y < 0f || sp.y > 1f) continue;
             float bx = sp.x * width - 22f, by = (1f - sp.y) * height;
-            Box(new Rect(bx - 1f, by - 1f, 46f, 6f), Ink);
-            Color teamColor = peer.State.marked ? Gold : peer.State.team == 1 ? Crimson : Mint;
-            Box(new Rect(bx, by, 44f * Mathf.Clamp01(peer.State.hp / (float)Mathf.Max(1, peer.State.maxHp)), 4f), teamColor);
+            if(Pref.bars) Box(new Rect(bx - 1f, by - 1f, 46f, 6f), Ink);
+            Color teamColor = peer.State.marked ? Gold : local.CustomInput && self!=null ? (peer.State.team==self.team ? local.AllyColor : local.EnemyColor) : peer.State.team == 1 ? Crimson : Mint;
+            if(Pref.bars) Box(new Rect(bx, by, 44f * Mathf.Clamp01(peer.State.hp / (float)Mathf.Max(1, peer.State.maxHp)), 4f), teamColor);
             if (peer.State.marked) GUI.Label(new Rect(bx - 12f, by - 19f, 92f, 19f), "FOTOGRAFADO", hudSmall);
         }
 

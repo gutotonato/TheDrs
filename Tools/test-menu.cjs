@@ -41,7 +41,7 @@ test('o menu recebe a versão, a URL do build e os dados de exibição das armas
   assert.deepEqual(config.heroes, ['Maruan']);
   assert.ok(config.weapons.length);
   assert.deepEqual(Object.keys(config.weapons[0]).sort(),
-    ['category','damage','label','magazineSize','range','rpm']);
+    ['category','damage','fovAim','label','magazineSize','range','rpm']);
 });
 
 test('ocupação acompanha a entrada e a saída de jogadores', () => {

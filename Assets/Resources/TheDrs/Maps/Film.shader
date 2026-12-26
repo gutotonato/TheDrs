@@ -5,6 +5,7 @@ Shader "TheDrs/Film"
     {
         ZTest Always ZWrite Off Cull Off
         CGINCLUDE
+        float _AOIntensity;
         #include "UnityCG.cginc"
         #include "Lighting.cginc"
         sampler2D _MainTex, _Glow;
@@ -83,7 +84,7 @@ Shader "TheDrs/Film"
                     float2 d = abs(_MainTex_TexelSize.xy)*clamp(46./max(z,1.),1.,12.);
                     float ao = occlusion(uv,float2(d.x,0),z)+occlusion(uv,float2(0,d.y),z)
                         +occlusion(uv,d*.53,z)+occlusion(uv,d*float2(-.53,.53),z);
-                    color *= 1.-.074*ao*(1.-smoothstep(18.,50.,z));
+                    color *= 1.-.074*_AOIntensity*ao*(1.-smoothstep(18.,50.,z));
                     color = air(color,uv,z);
                 }
             }

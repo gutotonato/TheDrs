@@ -20,7 +20,7 @@ module.exports = function menuRouter({rooms, heroes, maxPlayers, catalogPath, pr
   }
   const version = indexBody?.toString().match(/productVersion:\s*"([^"]+)"/)?.[1];
   const weapons = fs.existsSync(catalogPath) ? JSON.parse(fs.readFileSync(catalogPath,'utf8')).weapons.map(
-    ({label,category,magazineSize,rpm,damage,range})=>({label,category,magazineSize,rpm,damage,range})) : [];
+    ({label,category,magazineSize,rpm,damage,range,fovAim})=>({label,category,magazineSize,rpm,damage,range,fovAim})) : [];
   const json = value=>({type:'application/json; charset=utf-8',body:Buffer.from(JSON.stringify(value))});
   files.set('/menu/config',json({build,version,weapons,heroes,region:process.env.THEDRS_REGION || ''}));
 

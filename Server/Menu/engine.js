@@ -23,7 +23,7 @@ export async function boot(config, progress) {
   instance = await window.createUnityInstance(canvas,{
     dataUrl:build['Web.data'],frameworkUrl:build['Web.framework.js'],codeUrl:build['Web.wasm'],
     streamingAssetsUrl:'/StreamingAssets',companyName:'DefaultCompany',productName:'TheDrs',
-    productVersion:config.version,devicePixelRatio:Math.min(window.devicePixelRatio,1.5)
+    productVersion:config.version,matchWebGLToCanvasSize:false
   },progress);
   await ready;
   document.body.classList.add('ready');

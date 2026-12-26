@@ -1,3 +1,4 @@
+import {setup,openSettings,quickSound} from './settings.js';
 import {icon,paintIcons} from './icons.js';
 import {boot,send,play} from './engine.js';
 import {sound} from './audio.js';
@@ -125,6 +126,7 @@ function home(){
 }
 function show(key){
   if(key==='home')return home();
+  if(key==='settings'&&!ready)return notify('Aguarde o carregamento do jogo.');
   if(!config)return notify('Carregando dados do servidor…');
   if(key==='play'){
     open(key,'Jogar','<span class="micro">Partidas abertas</span>'+
@@ -156,12 +158,7 @@ function show(key){
         '<div><b>'+ (modes[mode]||'')+'</b><p>'+(mode==='treino'?'Estande':maps[map]||'')+' · '+new Date(time).toLocaleString('pt-BR')+'</p></div>').join(''):'<p>Nenhum modo iniciado por este perfil.</p>')+
       info('Estatísticas de partidas, nível e experiência em desenvolvimento.'));
   }else if(key==='settings'){
-    open(key,'Configurações',['volume','ui'].map((k,i)=>'<label>'+(i?'Som do menu':'Volume geral')+
-      '<input type="range" min="0" max="100" id="'+k+'" value="'+state[k]+'"><output>'+state[k]+'%</output></label>').join('')+
-      '<label>Reduzir partículas e transições do menu<input id="reduce" type="checkbox" '+(state.reduce?'checked':'')+'></label>'+
-      (document.fullscreenEnabled?button('screen',document.fullscreenElement?'Modo janela':'Tela cheia'):'')+primary('apply','Aplicar')+button('reset','Restaurar padrões')+
-      info('Opções avançadas de jogo, vídeo, áudio, mira e controles em desenvolvimento.'));
-    document.querySelectorAll('input[type=range]').forEach(el=>el.oninput=()=>el.nextElementSibling.textContent=el.value+'%');
+    openSettings();
   }else if(key==='profile'){
     open(key,'Perfil local','<label for="nick">Nome do visitante</label><input id="nick" maxlength="18" type="text" autocomplete="off">'+
       primary('rename','Salvar nome')+info('Este nome fica neste navegador. Conta online, avatar personalizado e progressão em desenvolvimento.'));
@@ -202,22 +199,12 @@ function activate(action,id){
       updateSelection();save();
       if(['heroes','guns','practice'].includes(page)) show(page);
       break;
-    case 'apply':
-      state.volume=Number($('#volume').value);
-      state.ui=Number($('#ui').value);
-      state.reduce=$('#reduce').checked;
-      preferences();save();home();notify('Configurações aplicadas');break;
-    case 'reset':
-      for(const k of ['volume','ui']){
-        $('#'+k).value=defaults[k];$('#'+k).oninput();
-      }
-      $('#reduce').checked=false;break;
     case 'screen':
       (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())
         .catch(()=>notify('Tela cheia indisponível'));break;
     case 'sound':
       if(state.ui){state.previous=state.ui;state.ui=0}else state.ui=state.previous||45;
-      preferences();save();if(page==='settings')show(page);break;
+      preferences();save();quickSound(state.ui);break;
     case 'rename':
       if(!$('#nick').value.trim())return notify('Digite um nome.');
       state.nick=$('#nick').value.trim();profile();save();home();break;
@@ -228,9 +215,6 @@ function activate(action,id){
     default:show(action);
   }
 }
-document.addEventListener('fullscreenchange',()=>{
-  if(!running && page==='settings')$('[data-act=screen].sheet-button, .sheet [data-act=screen]').textContent=document.fullscreenElement?'Modo janela':'Tela cheia';
-});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-act]');
   if(b&&!running)activate(b.dataset.act,b.dataset.id);
@@ -243,7 +227,7 @@ const stage=$('#stage');
 stage.onpointerdown=e=>stage.setPointerCapture(e.pointerId);
 stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))turn(angle-e.movementX*.55)};
 document.addEventListener('keydown',e=>{
-  if(running)return;
+  if(running||document.querySelector('#settings').open)return;
   if(e.key==='Escape'){activate('home');return}
   if(e.target.matches('input,select'))return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
@@ -268,7 +252,13 @@ async function start(){
     $('#version').textContent='V. '+(config.version||'—');
     $('#region').textContent=config.region||(['localhost','127.0.0.1'].includes(location.hostname)?'Servidor local':location.hostname);
     await boot(config,n=>$('#loading progress').value=n);
-    ready=true;preferences();updateSelection();
+    ready=true;
+    setup(config.weapons,state,p=>{
+      state.volume=p.volume;state.ui=p.ui;state.reduce=p.reduce;
+      if(!running)preferences();
+      save();
+    });
+    preferences();updateSelection();
     $('#loading').hidden=true;
   }catch(err){
     console.error(err);

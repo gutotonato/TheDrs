@@ -50,4 +50,22 @@ O menu mostra a ocupação das salas e o tempo de resposta HTTP do servidor. O p
 
 Execute `node --test Tools/test-menu.cjs Tools/test-fdg-ground.cjs` para verificar rotas, catálogo, ocupação e regressões do mapa. No Chrome local foram verificados sete tamanhos de tela de 720p a 4K, incluindo ultrawide, além da entrada em Escolta e Treinamento e do retorno do treino com preferências salvas. O console do WebGL ainda registra avisos sobre componentes de colisão ausentes. A validação entre redes distintas permanece pendente.
 
-A Fase 2 amplia as configurações de vídeo, áudio, jogo, teclado, mouse, sensibilidade, ADS e mira.
+## Configurações · Fase 2
+
+Entre pela raiz do servidor e abra **Configurações**. Na partida, pressione Esc para liberar o cursor e clique em **Configurações**. Ao terminar, selecione **Ativar câmera**. A partida continua durante a edição. Links legados com `?modo=` carregam o cliente direto com os controles originais.
+
+- Aplique as alterações para gravá-las em `thedrs.preferences.2` no navegador. As mudanças de vídeo precisam de confirmação em 15 segundos. Cancelar descarta a edição. Tela cheia é um comando imediato do navegador.
+- Em **Mouse e teclado**, clique no vínculo, pressione a nova tecla ou botão e use Delete para remover. Esc cancela a captura. F3 alterna a telemetria durante a partida. As teclas seguem o perfil ativo. Foram preservados os atalhos de habilidades e personagens do TheDrs.
+- A câmera usa deslocamento acumulado em graus por pixel. Sem mira, cada eixo multiplica a sensibilidade livre. Em ADS, cada eixo multiplica a sensibilidade ADS, o multiplicador ADS e um único fator de ampliação. A ampliação corresponde ao valor mais próximo da razão entre as tangentes dos meios ângulos de visão livre e em ADS. O fator de sniper vale para a SR Reaper em ADS. O de habilidades atua durante estados especiais que bloqueiam as armas.
+- **Mira** e **Mouse e teclado** aceitam até 20 perfis cada. A prioridade é ADS, arma, personagem e perfil ativo. Selecione o destino e o perfil desejado nos dois campos abaixo do nome. Códigos DRS2 transferem apenas o desenho da mira. A prévia e o jogo compartilham o mesmo desenho em Canvas 2D.
+- **Interface** permite arrastar vida, munição e habilidades e ajustar os eixos. **Acessibilidade** inclui filtros de cor, cores das barras, contraste, redução de flashes e movimento. **Áudio** controla os canais existentes. O teste de entrada requer permissão explícita e HTTPS ou localhost. Não envia áudio ao servidor.
+
+### Arquivos e publicação
+
+`Server/Menu/settings.js`, `settings.css`, `options.js` e `controls.js` implementam o painel, validação, persistência, captura e desenho. A integração usa `index.html`, `menu.js`, `engine.js`, `Server/menu.cjs`, `Menu.jslib`, `HumanoidSandbox.Settings.cs`, `HumanoidSandbox.cs`, `SandboxCombat.cs`, `SandboxLighting.cs`, `SandboxMuzzleView.cs` e `Film.shader`. Não há pacotes ou variáveis de ambiente adicionais. Recompile o WebGL e publique junto com o servidor, seguindo os passos acima. O build anterior não possui a ponte de configurações.
+
+### Testes e limites
+
+Execute `node --test Tools/test-menu.cjs Tools/test-settings.mjs Tools/test-fdg-ground.cjs`. Os testes cobrem dados do catálogo, configurações padrão, importação, atalhos, multiplicadores e regressões do mapa. No Chrome local foram verificados painel no menu e treino, conflito de teclas, perfis, persistência após recarregar, confirmação e reversão de vídeo, captura, disparo automático com ADS e movimento. A renovação da captura pelo Unity podia interromper botões segurados. O estado agora é limpo ao perder a captura ou o foco.
+
+Limites de FPS, entrada bruta e MSAA dependem do navegador e da GPU. A resolução interna é limitada a 4096 px por eixo e 8,3 MP. Faltam testes em outras GPUs e com dispositivos físicos de áudio. Permanecem os avisos de colisores do build. Voz em rede, áudio espacial, novos canais de som, legendas de fala, sincronização com conta e efeitos gráficos ausentes do renderizador continuam pendentes. A próxima fase cobre salas e multiplayer básico.

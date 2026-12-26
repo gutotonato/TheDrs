@@ -104,7 +104,7 @@ internal sealed class SandboxMuzzleView
         int frame = Random.Range(0, 4);
         frontFrame = new Vector4(0.5f, 0.5f, (frame % 2) * 0.5f, (frame / 2) * 0.5f);
         sideFrame = new Vector4(1f, 0.5f, 0f, Random.Range(0, 2) * 0.5f);
-        flashRoot.gameObject.SetActive(true);
+        flashRoot.gameObject.SetActive(!DrsPreferences.Current.flashes);
         ApplyFlashTint(1f);
 
         SmokePuff puff = smoke[smokeCursor++ % smoke.Length];
