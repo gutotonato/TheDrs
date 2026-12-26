@@ -20,6 +20,7 @@ Shader "TheDrs/CustomCharacter"
             #include "../Maps/Lighting.cginc"
             float4 _TheDrsSunDir, _TheDrsSunColor;
 
+            float _DrsShowcase;
             sampler2D _MainTex;
             sampler2D _NormalTex;
             sampler2D _SurfaceTex;
@@ -65,6 +66,14 @@ Shader "TheDrs/CustomCharacter"
 
                 half sheen = pow(saturate(dot(normal, normalize(lightDir + viewDir))), lerp(56.0, 7.0, surface.g));
                 half3 specular = sheen * lerp(half3(0.035, 0.035, 0.035), albedo * 0.30, surface.b) * key;
+                if (_DrsShowcase > .5)
+                {
+                    half edge = pow(1.-saturate(dot(viewDir,normal)),2.);
+                    half keyLight = saturate(dot(normal,normalize(half3(.8,.75,.65))));
+                    half kick = saturate(dot(normal,normalize(half3(-1.,.3,-.4))));
+                    light = half3(.38,.46,.56)+keyLight*half3(.82,.75,.64);
+                    rim = edge*(half3(.21,.31,.4)+half3(1.,.4,.14)*kick);
+                }
                 return fixed4(albedo * light + specular + rim, 1);
             }
             ENDCG

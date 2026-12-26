@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TheDrs · Comando</title>
+<link rel="stylesheet" href="/menu/menu.css">
+<script type="module" src="/menu/menu.js"></script>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1" aria-label="TheDrs"></canvas>
+<main id="command">
+  <div class="smoke"></div><div id="embers" aria-hidden="true"></div>
+  <header>
+    <button data-act="home" class="brand" aria-label="TheDrs · Menu principal">
+      <svg viewBox="0 0 70 54" fill="currentColor"><path d="M0 4h62l-9 12H36L16 50H3l20-34H6zM40 20h15L35 50H21zM59 20h10L50 50H40z"/></svg>
+      <strong>THE<span>DRS</span></strong>
+    </button>
+    <div class="topline"></div>
+    <button class="profile" data-act="profile"><span class="portrait" data-icon="mask"></span>
+      <span><strong id="nickname"></strong><small id="status" role="status">CONECTANDO</small></span><i data-icon="edit"></i>
+    </button>
+  </header>
+  <section id="home">
+    <nav aria-label="Menu principal">
+      <button class="play" data-act="play"><i data-icon="play"></i>JOGAR<i data-icon="forward"></i></button>
+      <button data-act="heroes"><i data-icon="hero"></i>PERSONAGENS</button>
+      <button data-act="guns"><i data-icon="rifle"></i>ARMAMENTO</button>
+      <button data-act="career"><i data-icon="medal"></i>CARREIRA</button>
+      <button data-act="practice"><i data-icon="aim"></i>TREINAMENTO</button>
+      <div class="divider"></div>
+      <button class="minor" data-act="settings"><i data-icon="gear"></i>CONFIGURAÇÕES</button>
+      <button class="minor" data-act="exit"><i data-icon="exit"></i>SAIR DA CONTA</button>
+    </nav>
+    <aside>
+      <div class="group">
+        <h3><i data-icon="team"></i>MEU GRUPO <small>SOLO</small></h3>
+        <div class="slots" aria-label="Grupo em desenvolvimento">
+          <button data-act="profile" aria-label="Perfil local" data-icon="mask"></button>
+          <span data-icon="lock"></span><span data-icon="lock"></span><span data-icon="lock"></span><span data-icon="lock"></span>
+        </div>
+      </div>
+      <div class="social">
+        <div class="tabs"><button data-act="friends" aria-pressed="true">AMIGOS</button><button data-act="invites" aria-pressed="false">CONVITES</button></div>
+        <div id="social-info"></div>
+      </div>
+    </aside>
+  </section>
+  <div id="stage" title="Arraste para girar" aria-label="Girar personagem" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="359"></div>
+  <div id="selector">
+    <button data-act="prev" aria-label="Personagem anterior" data-icon="left"></button>
+    <div><small id="counter"></small><strong id="hero"></strong></div>
+    <button data-act="next" aria-label="Próximo personagem" data-icon="right"></button>
+    <small class="rotate"><i data-icon="rotate"></i> ARRASTE PARA GIRAR</small>
+  </div>
+  <section id="panel" hidden></section>
+  <div id="toast" role="status" hidden></div>
+  <div id="loading" role="status"><span>PREPARANDO CENA</span><progress max="1" value="0"></progress></div>
+  <footer>
+    <span id="version"></span><span class="slash"></span>
+    <span><i data-icon="globe"></i><b id="region"></b></span>
+    <span><i data-icon="signal"></i><b id="latency">—</b></span>
+    <div class="space"></div>
+    <button data-act="notifications" data-icon="bell" aria-label="Notificações"></button>
+    <button data-act="sound" aria-label="Som do menu"></button>
+    <button data-act="settings" data-icon="gear" aria-label="Configurações"></button>
+    <button data-act="screen" data-icon="screen" aria-label="Tela cheia"></button>
+  </footer>
+</main>
+</body></html>

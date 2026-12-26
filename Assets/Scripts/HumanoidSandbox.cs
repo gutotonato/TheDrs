@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public sealed class HumanoidSandbox : MonoBehaviour
+public sealed partial class HumanoidSandbox : MonoBehaviour
 {
     private const string ResourcePath = "TheDrs/Sandbox/";
     private const string CharacterPath = "TheDrs/Characters/";
@@ -103,6 +103,7 @@ public sealed class HumanoidSandbox : MonoBehaviour
         SelectCharacter(selected);
         if (!remote)
         {
+            if (DrsMenuActive()!=0) { OpenMenu(); return; }
             PlaceCamera(1f);
             combat = gameObject.AddComponent<SandboxCombat>();
             combat.Initialize(this);
@@ -273,6 +274,7 @@ public sealed class HumanoidSandbox : MonoBehaviour
         if (!ready || remote) return;
         float frame = Mathf.Min(Time.deltaTime, 0.045f);
 
+        if (showingMenu) { PreviewFrame(frame); return; }
         if (Input.GetKeyDown(KeyCode.Alpha1)) SelectCharacter(0);
         if (Input.GetKeyDown(KeyCode.Alpha2)) SelectCharacter(1);
         if (Input.GetKeyDown(KeyCode.Alpha3)) SelectCharacter(2);
@@ -624,7 +626,7 @@ public sealed class HumanoidSandbox : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (remote) return;
+        if (remote || showingMenu) return;
         PlaceCamera(1f - Mathf.Exp(-15f * Time.deltaTime));
         combat?.SyncCameraAtmosphere(followCamera.transform.position);
     }
@@ -685,7 +687,7 @@ public sealed class HumanoidSandbox : MonoBehaviour
 
     private void OnGUI()
     {
-        if (remote) return;
+        if (remote || showingMenu) return;
         if (label == null)
         {
             label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft };
@@ -732,6 +734,10 @@ public sealed class HumanoidSandbox : MonoBehaviour
                 combat?.ToggleHolster();
             if (Action(new Rect(width - 196f, 130f, 176f, 30f), "Trocar personagem"))
                 SelectCharacter((selected + 1) % CharacterNames.Length);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (!leaving && Action(new Rect(width - 196f,166f,176f,30f),"Menu principal"))
+                StartCoroutine(ReturnToMenu());
+#endif
         }
 
         GUI.matrix = previous;

@@ -156,7 +156,7 @@ public sealed class SandboxCombat : MonoBehaviour
     internal float MeleeElapsed => meleeing ? Time.unscaledTime - meleeStartAt : 0f;
     internal float CurrentBloom => bloom;
 
-    internal void Initialize(HumanoidSandbox owner)
+    internal void Initialize(HumanoidSandbox owner, string menuMode = null, string menuMap = null, int menuGun = 0)
     {
         local = owner;
         baseEndpoint = Uri.TryCreate(Application.absoluteURL, UriKind.Absolute, out Uri page)
@@ -175,7 +175,7 @@ public sealed class SandboxCombat : MonoBehaviour
                 else if (param == "mapa=padrao") map = "padrao";
             }
         }
-        SelectMode(mode, map);
+        SelectMode(menuMode ?? mode, menuMap ?? map);
 
         audioBank = new SandboxAudioBank();
         voice = gameObject.AddComponent<AudioSource>();
@@ -190,6 +190,11 @@ public sealed class SandboxCombat : MonoBehaviour
         // Clamp default loadout safely to available catalog
         activeWeapon = count > 9 ? 9 : (count > 1 ? 1 : 0);
         secondaryWeapon = count > 1 ? 1 : 0;
+        if (menuGun > 0 && menuGun < count)
+        {
+            if (menuGun == secondaryWeapon) secondaryWeapon = activeWeapon;
+            activeWeapon = menuGun;
+        }
         holsteredBackup = activeWeapon;
         automatic = ActiveSpec.automatic;
         local.SyncWeapons(activeWeapon, HolsteredWeaponIndex);
@@ -247,6 +252,13 @@ public sealed class SandboxCombat : MonoBehaviour
     internal void SyncCameraAtmosphere(Vector3 camPos)
     {
         matchView?.SyncCameraAtmosphere(camPos);
+    }
+
+    internal IEnumerator Disconnect()
+    {
+        StopAllCoroutines();
+        enabled = false;
+        if (self != null) yield return LeaveMode(endpoint,self.id);
     }
 
     private static IEnumerator LeaveMode(string endpoint, string id)

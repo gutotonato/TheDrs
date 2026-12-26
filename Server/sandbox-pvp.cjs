@@ -93,6 +93,9 @@ function versionedIndex() {
   return Buffer.from(html);
 }
 const indexBody = versionedIndex();
+const serveMenu = require("./menu.cjs")({
+  rooms, heroes: abilities.heroes, maxPlayers, catalogPath, precompressed, indexBody,
+});
 
 // 3 Training Range Targets: Close (8m), Mid Strafing (18m), Far Sniper Target (34m)
 const practiceTargets = [
@@ -549,6 +552,7 @@ const server = http.createServer((request, response) => {
     return;
   }
   if (request.method !== "GET" && request.method !== "HEAD") { response.writeHead(405).end(); return; }
+  if (serveMenu(request,response,uri)) return;
   let filename;
   try {
     filename = path.resolve(webRoot, "." + decodeURIComponent(uri.pathname === "/" ? "/index.html" : uri.pathname));
