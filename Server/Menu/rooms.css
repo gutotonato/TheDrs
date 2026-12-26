@@ -1,0 +1,55 @@
+#rooms{color:var(--white);width:min(92vw,85rem);max-height:92vh;padding:0;background:linear-gradient(120deg,#181e26fa,#0e1116fa);border:1px solid #555c66;box-shadow:0 2rem 7rem #000a;scrollbar-width:thin}
+#rooms::backdrop{background:#04070bb3;backdrop-filter:blur(6px)}
+#rooms .roomHead,#rooms .roomButtons,#rooms .member,#rooms .mini,#rooms #chat{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+#rooms .roomHead{justify-content:space-between;background:#0b0e13;padding:1.3rem 2rem;border-bottom:1px solid var(--edge)}
+#rooms small{display:block;font-size:.8rem;line-height:1.5;color:#aebccc;letter-spacing:.07em}
+#rooms .roomHead small,#rooms #messages b{color:#ff8656}
+#rooms h2,#rooms h3{text-transform:uppercase;overflow-wrap:anywhere}
+#rooms h2{font-size:2.1rem;margin-top:.28rem}
+#rooms h3{font-size:1.55rem;margin:.25rem 0 .55rem}
+#rooms .roomBody{padding:1.5rem 2rem .7rem}
+#rooms .roomGrid,#rooms #lineups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem}
+#rooms .roomGrid>*,#rooms .brief,#rooms .team,#rooms .roomBody>#rules{padding:1.1rem;background:#ffffff04;border-top:2px solid #505a67;min-width:0}
+#rooms #rules{margin:auto;max-width:34rem}
+#rooms .roomGrid #rules{margin:0}
+#rooms label{margin:.7rem 0;flex-wrap:wrap;color:#d0d6dd}
+#rooms input,#rooms select,#rooms button{min-width:0;max-width:100%;background:#242b34;padding:.62rem .78rem;color:white;border:1px solid #ffffff28}
+#rooms input,#rooms select{width:57%;background:#0e131a;user-select:text}
+#rooms button{font:600 1.13rem var(--title);justify-content:center;letter-spacing:.03em}
+#rooms button:hover{background:#3b424b;border-color:#ff8050}
+#rooms #publicRooms button{display:block;text-align:left;width:100%;margin:.65rem 0;overflow-wrap:anywhere}
+#rooms .go{width:100%;margin-top:.6rem;background:var(--orange);color:#100f0f;text-transform:uppercase;font-size:1.32rem;padding:.8rem}
+#rooms .go:hover{background:#ff804d}
+#rooms p,#rooms .result{color:#b6bfcb;line-height:1.45;font-size:.96rem;overflow-wrap:anywhere}
+#rooms #roomCode{font:700 1.4rem var(--tech);letter-spacing:.15em;user-select:text}
+#rooms #roomNotice{display:block;min-height:2.6rem;padding:.25rem 2rem .85rem;color:#ffad80}
+#rooms .t0{border-color:#67b4ff;background:linear-gradient(#34609428,transparent)}
+#rooms .t1{border-color:#ff7466;background:linear-gradient(#8c372928,transparent)}
+#rooms .t0 h3{color:#85c5ff}
+#rooms .t1 h3{color:#ff8d7d}
+#rooms .team{padding:.85rem}
+#rooms .member,#rooms .slot{border-top:1px solid var(--edge);padding:.48rem .15rem;min-height:3.2rem;color:#abb1bd}
+#rooms .member svg{width:1.85rem;height:1.85rem;flex:none}
+#rooms .member div{flex:1;min-width:0;color:white;overflow-wrap:anywhere}
+#rooms .member strong{font:600 .91rem var(--title)}
+#rooms .member .ok{color:var(--green)}
+#rooms .mini{gap:.38rem;padding:.15rem 0 .5rem}
+#rooms .mini button{font-size:.95rem;padding:.32rem .48rem}
+#rooms .brief>.mini{margin-top:.7rem}
+#rooms .brief>button{width:100%}
+#rooms #messages{margin:.8rem 0 .4rem;padding:.55rem .8rem;overflow:auto;max-height:5em;color:#ced4de;background:#0b0f15;overflow-wrap:anywhere;user-select:text}
+#rooms #chat input{flex:1}
+#rooms .result{border-left:2px solid #ffa269;padding-left:.65rem;max-height:8em;overflow:auto}
+@media(max-width:880px){#rooms .roomGrid,#rooms #lineups{grid-template-columns:1fr}#rooms .brief{grid-row:1}#rooms .roomGrid #rules{max-width:none}}
+
+#rooms .plan{display:block;max-height:13vh;width:100%;object-fit:contain;background:#111c25;border:1px solid var(--edge)}
+@media(min-width:881px){
+ #rooms .roomHead{padding:.9rem 1.6rem}
+ #rooms .roomBody{padding:1rem 1.6rem .4rem}
+ #rooms .brief{padding:.8rem}
+ #rooms .brief p{margin:.5rem 0}
+ #rooms .brief button.go{padding:.58rem}
+ #rooms #roomNotice:empty{display:none}
+ #rooms #chat{margin-bottom:.5rem}
+ #rooms .team{max-height:60vh;overflow:auto;scrollbar-width:thin}
+}

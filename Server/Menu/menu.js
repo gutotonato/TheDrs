@@ -1,3 +1,4 @@
+import {setupLobby,openRooms} from './rooms.js';
 import {setup,openSettings,quickSound} from './settings.js';
 import {icon,paintIcons} from './icons.js';
 import {boot,send,play} from './engine.js';
@@ -126,15 +127,16 @@ function home(){
 }
 function show(key){
   if(key==='home')return home();
-  if(key==='settings'&&!ready)return notify('Aguarde o carregamento do jogo.');
+  if(['settings','rooms'].includes(key)&&!ready)return notify('Aguarde o carregamento do jogo.');
   if(!config)return notify('Carregando dados do servidor…');
+  if(key==='rooms')return openRooms();
   if(key==='play'){
     open(key,'Jogar','<span class="micro">Partidas abertas</span>'+
       '<label>Mapa<select id="map">'+Object.entries(maps).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'+
       ['escolta','controle'].map(mode=>button('launch',icon(mode==='escolta'?'forward':'aim')+modes[mode]+
         '<small data-room="'+(state.map==='alpha'?mode+':alpha':mode)+'"></small>','data-id="'+mode+'"')).join('')+
       button('practice',icon('hero')+'Treinamento')+
-      info('Partidas rápidas, competitivas e personalizadas em desenvolvimento.'));
+      primary('rooms','Partidas personalizadas'));
     $('#map').value=state.map;
     $('#map').onchange=e=>{state.map=e.target.value;save();show(key)};
   }else if(key==='heroes'){
@@ -227,7 +229,7 @@ const stage=$('#stage');
 stage.onpointerdown=e=>stage.setPointerCapture(e.pointerId);
 stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))turn(angle-e.movementX*.55)};
 document.addEventListener('keydown',e=>{
-  if(running||document.querySelector('#settings').open)return;
+  if(running||document.querySelector('dialog[open]'))return;
   if(e.key==='Escape'){activate('home');return}
   if(e.target.matches('input,select'))return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
@@ -260,6 +262,13 @@ async function start(){
     });
     preferences();updateSelection();
     $('#loading').hidden=true;
+    setupLobby(()=>({nick:state.nick,hero:state.hero}), (room,ticket)=>{
+      if(running||pending)return;
+      state.hero=room.members.find(m=>m.id===room.me).hero;
+      updateSelection();
+      pending={mode:room.mode,map:room.map,time:Date.now()};
+      play([room.mode,room.map,ticket,room.round].join(':'));
+    });
   }catch(err){
     console.error(err);
     $('#loading').textContent='Falha ao iniciar WebGL. ';

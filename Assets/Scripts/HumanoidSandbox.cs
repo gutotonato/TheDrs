@@ -275,9 +275,9 @@ public sealed partial class HumanoidSandbox : MonoBehaviour
         float frame = Mathf.Min(Time.deltaTime, 0.045f);
 
         if (showingMenu) { PreviewFrame(frame); return; }
-        if (Key(DrsKey.One,Input.GetKeyDown(KeyCode.Alpha1))) SelectCharacter(0);
-        if (Key(DrsKey.Two,Input.GetKeyDown(KeyCode.Alpha2))) SelectCharacter(1);
-        if (Key(DrsKey.Three,Input.GetKeyDown(KeyCode.Alpha3))) SelectCharacter(2);
+        if (combat?.CustomMatch!=true && Key(DrsKey.One,Input.GetKeyDown(KeyCode.Alpha1))) SelectCharacter(0);
+        if (combat?.CustomMatch!=true && Key(DrsKey.Two,Input.GetKeyDown(KeyCode.Alpha2))) SelectCharacter(1);
+        if (combat?.CustomMatch!=true && Key(DrsKey.Three,Input.GetKeyDown(KeyCode.Alpha3))) SelectCharacter(2);
         if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
 
         // Shoulder switch (T or Middle Click — prototype OnSwitchAimShoulder)
@@ -737,10 +737,14 @@ public sealed partial class HumanoidSandbox : MonoBehaviour
                 combat?.ToggleArsenalFromButton();
             if (Action(new Rect(width - 196f, 94f, 176f, 30f), combat != null && combat.ActiveWeaponIndex > 0 ? "Guardar arma (H)" : "Sacar arma (H)"))
                 combat?.ToggleHolster();
-            if (Action(new Rect(width - 196f, 130f, 176f, 30f), "Trocar personagem"))
+            if (combat?.CustomMatch!=true && Action(new Rect(width - 196f, 130f, 176f, 30f), "Trocar personagem"))
                 SelectCharacter((selected + 1) % CharacterNames.Length);
 #if UNITY_WEBGL && !UNITY_EDITOR
-            if (!leaving && Action(new Rect(width - 196f,166f,176f,30f),"Menu principal"))
+            if (combat?.CustomMatch==true)
+            {
+                if(Action(new Rect(width-196f,130f,176f,30f),"Sala da partida")) DrsMenuEvent("room");
+            }
+            else if (!leaving && Action(new Rect(width - 196f,166f,176f,30f),"Menu principal"))
                 StartCoroutine(ReturnToMenu());
             if(CustomInput && Action(new Rect(width-196f,202f,176f,30f),"Configurações")) DrsMenuEvent("settings");
 #endif

@@ -21,7 +21,8 @@ public sealed class SandboxCombat : MonoBehaviour
     [Serializable]
     private sealed class Command
     {
-        public string id;
+        public string id, ticket, round;
+        public int sequence;
         public int character, weapon, holster, abilities;
         public float x, y, z, yaw, pitch, ox, oy, oz, dx, dy, dz;
         public float moveX, moveZ;
@@ -159,9 +160,14 @@ public sealed class SandboxCombat : MonoBehaviour
     internal float MeleeElapsed => meleeing ? Time.unscaledTime - meleeStartAt : 0f;
     internal float CurrentBloom => bloom;
 
-    internal void Initialize(HumanoidSandbox owner, string menuMode = null, string menuMap = null, int menuGun = 0)
+    internal bool CustomMatch => !string.IsNullOrEmpty(command.ticket);
+
+    internal void Initialize(HumanoidSandbox owner, string menuMode = null, string menuMap = null, int menuGun = 0,
+        string ticket = null, string round = null)
     {
         local = owner;
+        command.ticket = ticket;
+        command.round = round;
         baseEndpoint = Uri.TryCreate(Application.absoluteURL, UriKind.Absolute, out Uri page)
             ? new Uri(page, "/pvp/tick").AbsoluteUri : "http://127.0.0.1:8767/pvp/tick";
         matchView = new SandboxMatchView(transform);
@@ -261,7 +267,7 @@ public sealed class SandboxCombat : MonoBehaviour
     {
         StopAllCoroutines();
         enabled = false;
-        if (self != null) yield return LeaveMode(endpoint,self.id);
+        if (!CustomMatch && self != null) yield return LeaveMode(endpoint,self.id);
     }
 
     private static IEnumerator LeaveMode(string endpoint, string id)
@@ -754,6 +760,7 @@ public sealed class SandboxCombat : MonoBehaviour
         Vector3 dir = pendingFire ? pendingShotDir : cam.forward;
 
         command.id = self?.id;
+        command.sequence++;
         command.character = local.ActorIndex;
         command.weapon = activeWeapon;
         command.holster = HolsteredWeaponIndex;
@@ -924,7 +931,7 @@ public sealed class SandboxCombat : MonoBehaviour
         Box(new Rect(20f, 84f, 250f, 58f), Ink);
         string mode = !connected ? "Conectando ao servidor"
             : gameMode != "treino" ? $"{TeamName(self.team)}  ·  {online} jogadores"
-            : online > 1 ? $"PvP local  ·  {online} jogadores" : "Estande de treino  ·  3 alvos";
+            : CustomMatch ? $"Treino livre  ·  {online} jogadores" : online > 1 ? $"PvP local  ·  {online} jogadores" : "Estande de treino  ·  3 alvos";
         GUI.Label(new Rect(30f, 88f, 232f, 20f), mode, hudSmall);
         int hp = self?.hp ?? 100;
         int kills = self?.kills ?? 0;
@@ -1052,7 +1059,7 @@ public sealed class SandboxCombat : MonoBehaviour
         float x = width * 0.5f - 210f;
         float w = 420f;
         bool unlocked = Cursor.lockState != CursorLockMode.Locked && !arsenalOpen;
-        if (unlocked)
+        if (unlocked && !CustomMatch)
         {
             if (GUI.Button(new Rect(x, 18f, 95f, 27f), "Treino")) SelectMode("treino");
             if (GUI.Button(new Rect(x + 101f, 18f, 152f, 27f), "Mover o Payload")) SelectMode("escolta");
@@ -1094,7 +1101,7 @@ public sealed class SandboxCombat : MonoBehaviour
         }
         if (objective.interval > 0) line2 = $"Próxima rodada em {objective.interval:0}s";
         if (objective.overtime) line2 = $"Prorrogação  ·  {objective.fuse:P0}" + (objective.contested ? "  ·  Contestado" : "");
-        if (objective.winner >= 0) line2 = $"{TeamName(objective.winner)} venceu  ·  nova partida em instantes";
+        if (objective.winner >= 0) line2 = $"{TeamName(objective.winner)} venceu  ·  {(CustomMatch ? "retornando à sala" : "nova partida em instantes")}";
 
         Box(new Rect(x, cardY, w, 64f), Ink);
         GUI.Label(new Rect(x + 8f, cardY + 3f, w - 16f, 22f), line1, hudCenter);

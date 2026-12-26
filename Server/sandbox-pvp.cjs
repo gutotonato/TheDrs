@@ -131,14 +131,14 @@ function spawn(player, clearCharge = false) {
   player.grounded = true;
 }
 
-function addPlayer(room, now, character) {
+function addPlayer(room, now, character, member) {
   const players = room.players;
   const occupied = new Set([...players.values()].map(player => player.slot));
-  const slot = spawnPoints.findIndex((_, index) => !occupied.has(index));
+  const slot = member?.slot ?? spawnPoints.findIndex((_, index) => !occupied.has(index));
   if (slot < 0) return null;
   const startWeapon = maxWeapon >= 9 ? 9 : Math.min(1, maxWeapon);
   const player = {
-    id: randomUUID(), room, slot, team: slot % 2, stamp: now, character, weapon: startWeapon, holster: Math.min(1, maxWeapon),
+    id: member?.id ?? randomUUID(), room, slot, team: slot % 2, stamp: now, character, weapon: startWeapon, holster: Math.min(1, maxWeapon),
     automatic: true, aiming: false, crouching: false, shots: 0, swings: 0, hits: 0, hurt: 0, dry: 0,
     kills: 0, deaths: 0, damage: 0, headshot: 0, range: 0, y: 0, pitch: 0,
     ammoRevision: 0, motionRevision: 0,
@@ -224,9 +224,16 @@ function updateMovement(player, input, elapsed, now) {
   const dx = targetX - player.x;
   const dz = targetZ - player.z;
   const distance = Math.hypot(dx, dz);
-  const fraction = Math.min(1, (elapsed * 9.5 + 0.25) / Math.max(distance, 0.001));
+  // Do not award a fresh displacement allowance for every incoming packet.
+  const fraction = Math.min(1, (elapsed * 9.5 + (player.room.custom ? 0 : 0.25)) / Math.max(distance, 0.001));
   const travel = distance * fraction;
-  const targetY = player.room.map ? number(input.y, -100, 100, player.y) : number(input.y, 0, 4.5, 0);
+  let targetY = player.room.map ? number(input.y, -100, 100, player.y) : number(input.y, 0, 4.5, 0);
+  if (player.room.custom) {
+    const rise=elapsed*12, fall=elapsed*38;
+    targetY=Math.min(player.y+rise,Math.max(player.y-fall,targetY));
+    const floor=player.room.map ? world.groundY(player.room,player,6,player.y-3) : 0;
+    targetY=Math.max(floor,Math.min(floor+3,targetY));
+  }
   const blocked = travel > 0.001 && player.room.map && !world.clearLine(player.room,
     { x: player.x, y: player.y + 0.65, z: player.z },
     { x: player.x + dx * fraction, y: targetY + 0.65, z: player.z + dz * fraction });
@@ -302,6 +309,11 @@ function shoot(player, input, targets, gun) {
   let oy = number(input.oy, player.y - 1.5, player.y + 4, (player.y || 0) + 1.45);
   let oz = number(input.oz, -245, 245, player.z);
   if (Math.hypot(ox - player.x, oz - player.z) > 8) [ox, oy, oz] = [player.x, (player.y || 0) + 1.45, player.z];
+
+  if (player.room.custom && (Math.hypot(ox-player.x,oz-player.z)>5 ||
+      (player.room.map && !world.clearLine(player.room,{x:player.x,y:player.y+1.4,z:player.z},{x:ox,y:oy,z:oz})))) {
+    [ox,oy,oz]=[player.x,player.y+(player.crouching?1:1.45),player.z];
+  }
 
   // Build orthonormal basis for shotgun pellet spread
   const rightLen = Math.hypot(base.dz, base.dx);
@@ -389,7 +401,7 @@ function applyHits(player, results, now) {
 
 function processAction(player, input, elapsed, targets, now) {
   if (player.room.finishedAt || player.room.state.intervaloRodada > 0) return;
-  if (input.switchTeam === true && player.room.mode !== "treino" && now >= (player.nextTeamSwitch || 0)) {
+  if (!player.room.custom && input.switchTeam === true && player.room.mode !== "treino" && now >= (player.nextTeamSwitch || 0)) {
     player.team = player.team === 0 ? 1 : 0;
     player.nextTeamSwitch = now + 1500;
     spawn(player, false);
@@ -476,12 +488,20 @@ function reply(response, status, value) {
 const abilityApi = { aim, traceRay, applyHits, guns };
 
 function targetsFor(room) {
-  const targets = room.mode === "treino" && room.players.size === 1 ? [...practiceTargets] : [...room.players.values()];
+  const targets = !room.custom && room.mode === "treino" && room.players.size === 1 ? [...practiceTargets] : [...room.players.values()];
   return targets.concat(room.objects.filter(o => o.type === "car"));
+}
+
+const lobby = require("./lobby.cjs")({createRoom:world.createRoom,reply});
+const hz = Math.max(30, Math.min(60, Number(process.env.THEDRS_TICK_HZ) || 30));
+function simulate(room,now) {
+  const dt = world.stepRoom(room, now, spawn, (player, amount) => abilities.heal(player, amount, true));
+  if (!room.finishedAt && !(room.state.intervaloRodada > 0)) abilities.step(room, now, dt, targetsFor(room), abilityApi);
 }
 
 setInterval(() => {
   const now = Date.now();
+  lobby.step(now,simulate);
   tickPractice(now);
   for (const room of rooms.values()) {
     for (const [id, player] of room.players) {
@@ -491,10 +511,9 @@ setInterval(() => {
       if (room.time > 0) rooms.set(room.key, world.createRoom(room.mode, now, room.mapId, room.key));
       continue;
     }
-    const dt = world.stepRoom(room, now, spawn, (player, amount) => abilities.heal(player, amount, true));
-    if (!room.finishedAt && !(room.state.intervaloRodada > 0)) abilities.step(room, now, dt, targetsFor(room), abilityApi);
+    simulate(room,now);
   }
-}, 50).unref();
+}, Math.round(1000/hz)).unref();
 
 async function tick(request, response, room) {
   let input;
@@ -513,6 +532,16 @@ async function tick(request, response, room) {
     return;
   }
   const now = Date.now();
+  let member;
+  if (input.ticket || input.round) {
+    const auth=lobby.authorize(input,now);
+    if (!auth) return reply(response,403,{error:"Sessão ou rodada inválida."});
+    ({room,member}=auth);
+    input.initial=!input.id;
+    input.id=member.id;
+    input.character=member.hero;
+    input.leave=false;
+  }
   const players = room.players;
   let player = players.get(input.id);
   if (input.leave === true) {
@@ -523,10 +552,10 @@ async function tick(request, response, room) {
   const joined = !player;
   if (!player) {
     if (players.size >= maxPlayers) { reply(response, 503, { error: "Sala cheia" }); return; }
-    player = addPlayer(room, now, Math.round(number(input.character, 0, 2)));
+    player = addPlayer(room, now, Math.round(number(input.character, 0, 2)),member);
   }
   const targets = targetsFor(room);
-  if (!joined) processAction(player, input, Math.min(0.35, (now - player.stamp) / 1000), targets, now);
+  if (!joined && (!member || (!input.initial && room.players.size===room.expected))) processAction(player, input, Math.min(0.35, (now - player.stamp) / 1000), targets, now);
   player.stamp = now;
   reply(response, 200, {
     self: view(player, now, player, true),
@@ -542,6 +571,7 @@ async function tick(request, response, room) {
 
 const server = http.createServer((request, response) => {
   const uri = new URL(request.url, "http://localhost");
+  if (uri.pathname === "/lobby") { void lobby.handle(request,response); return; }
   if (uri.pathname === "/pvp/tick" && request.method === "POST") {
     const modo = uri.searchParams.get("modo") || "treino";
     const mapa = uri.searchParams.get("mapa") || "padrao";
@@ -613,4 +643,4 @@ const server = http.createServer((request, response) => {
   });
 });
 
-server.listen(port, host, () => console.log(`TheDrs PvP (${guns.length - 1} armas) em http://${host}:${port}/`));
+server.listen(port, host, () => console.log(`TheDrs PvP (${guns.length - 1} armas) em http://${host}:${server.address().port}/`));

@@ -69,3 +69,39 @@ Entre pela raiz do servidor e abra **Configurações**. Na partida, pressione Es
 Execute `node --test Tools/test-menu.cjs Tools/test-settings.mjs Tools/test-fdg-ground.cjs`. Os testes cobrem dados do catálogo, configurações padrão, importação, atalhos, multiplicadores e regressões do mapa. No Chrome local foram verificados painel no menu e treino, conflito de teclas, perfis, persistência após recarregar, confirmação e reversão de vídeo, captura, disparo automático com ADS e movimento. A renovação da captura pelo Unity podia interromper botões segurados. O estado agora é limpo ao perder a captura ou o foco.
 
 Limites de FPS, entrada bruta e MSAA dependem do navegador e da GPU. A resolução interna é limitada a 4096 px por eixo e 8,3 MP. Faltam testes em outras GPUs e com dispositivos físicos de áudio. Permanecem os avisos de colisores do build. Voz em rede, áudio espacial, novos canais de som, legendas de fala, sincronização com conta e efeitos gráficos ausentes do renderizador continuam pendentes. A próxima fase cobre salas e multiplayer básico.
+
+
+## Partidas personalizadas · Fase 3
+
+### Jogar
+
+1. Exporte o WebGL desta revisão e inicie `node Server/sandbox-pvp.cjs 8767 127.0.0.1`. Abra a raiz em `http://127.0.0.1:8767/`. Não use links com `?modo=` para salas personalizadas.
+2. Em **Jogar → Partidas personalizadas**, escolha nome, modo, mapa, capacidade, duração máxima e privacidade. Salas privadas exigem uma senha de pelo menos quatro caracteres e não aparecem na lista pública.
+3. Envie o código de seis caracteres ou use **Copiar convite**. Em salas protegidas, o link do anfitrião inclui uma credencial no fragmento após `#` que dispensa digitar a senha. Compartilhe-o apenas com os convidados. Entrar pelo código exige a senha. Cada participante precisa de um nome diferente na sala.
+4. Escolha o personagem e a equipe. O anfitrião pode mover ou expulsar participantes, bloquear vagas, ajustar regras, balancear ou embaralhar equipes e transferir a liderança. Balancear ou embaralhar libera as vagas bloqueadas. Para começar, é preciso pelo menos uma pessoa por equipe e todos prontos. Treino livre usa combate individual no estande.
+5. Durante o jogo, **Esc → Sala da partida** permite sair ou, para o líder, encerrar a rodada. A vitória do modo, o limite de tempo ou a saída de toda uma equipe também encerram a partida. O navegador recarrega o WebGL para voltar ao mesmo lobby, mostrar abates e mortes e permitir outra partida. A sessão usa `sessionStorage` na mesma aba.
+
+### Servidor e publicação
+
+- Sem dependências novas. A simulação do Node usa `THEDRS_TICK_HZ` opcional, de 30 a 60, com padrão de 30. Essa frequência é independente do envio de comandos HTTP do Unity e da atualização do lobby a cada segundo. `THEDRS_REGION` identifica a região do servidor.
+- As salas são mantidas na memória de um processo. Reiniciar o Node remove as salas. Após 30 segundos de inatividade, a vaga é liberada e o próximo participante assume a liderança quando necessário. As sessões são de visitante, sem contas permanentes. Os comandos personalizados usam credencial individual, identificador de rodada e sequência crescente.
+- Para acesso externo, publique o build e o servidor juntos conforme a Fase 1 em uma máquina com domínio e HTTPS. Encaminhe todas as rotas ao mesmo processo Node, inclusive `/join/*`, `/lobby`, `/pvp/tick`, `/menu/*` e `/Build/*`. Preserve o caminho, a consulta, os corpos de POST e os cabeçalhos de compressão. Não armazene respostas do lobby ou de partidas em cache. Não exponha a pasta do projeto como diretório estático.
+- Exemplo para um proxy Nginx com certificado já configurado, dentro do bloco HTTPS do domínio:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8767;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_cache off;
+}
+```
+
+- Defina `THEDRS_TRUST_PROXY=1` apenas se o Node estiver acessível exclusivamente pelo proxy que sobrescreve `X-Real-IP`. Assim o limite de tentativas considera o IP de origem. Abra o jogo pelo domínio público antes de copiar o convite. Um link com 127.0.0.1 aponta para o próprio computador.
+
+### Integração e validação
+
+- `Server/lobby.cjs` mantém as salas e verifica permissões. `Server/sandbox-pvp.cjs` integra as partidas ao mundo, combate e habilidades. `Server/menu.cjs` atende convites e gera diagramas dos mapas. `Server/Menu/rooms.js`, `rooms.css`, `index.html` e `menu.js` integram a interface. `Assets/Scripts/HumanoidSandbox.Menu.cs`, `HumanoidSandbox.cs` e `SandboxCombat.cs` conectam o Unity à rodada e impedem troca local de modo e equipe.
+- Execute `node --test Tools/test-lobby.cjs Tools/test-menu.cjs Tools/test-settings.mjs Tools/test-fdg-ground.cjs`. O teste HTTP abre um servidor temporário em porta dinâmica e verifica disparo, dano, morte, respawn, isolamento de duas partidas 5×5 e transferência de liderança. As demais verificações incluem senhas, limites, sessões, prontidão, encerramento e regressões.
+- Dois clientes Chrome/WebGL independentes na mesma máquina validaram a entrada por link, início, encerramento pelo anfitrião, retorno e segunda partida no treino e em Escolta no Forte do Golf. Os avisos anteriores de colisores e cache do Unity permanecem. Ainda falta validação externa entre redes distintas e sob latência real. A simulação limita deslocamentos recebidos do cliente, sem reconciliação completa. Espectadores, bots, modificadores avançados, convites por amizade e voz continuam pendentes.
+- A Fase 4 aprofunda seleção de personagens, habilidades, objetivos, placar, HUD, reconexão e compensação de latência.

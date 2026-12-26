@@ -69,7 +69,7 @@ public sealed partial class HumanoidSandbox
     {
         if (!showingMenu) return;
         var parts = route.Split(':');
-        if (parts.Length!=2 || (parts[0]!="treino" && parts[0]!="controle" && parts[0]!="escolta")
+        if ((parts.Length!=2 && parts.Length!=4) || (parts[0]!="treino" && parts[0]!="controle" && parts[0]!="escolta")
             || (parts[1]!="alpha" && parts[1]!="padrao")) return;
         showingMenu = false;
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -84,7 +84,8 @@ public sealed partial class HumanoidSandbox
         followCamera.fieldOfView = 58;
         PlaceCamera(1f);
         combat = gameObject.AddComponent<SandboxCombat>();
-        combat.Initialize(this,parts[0],parts[1],weaponView.ActiveWeaponIndex);
+        combat.Initialize(this,parts[0],parts[1],weaponView.ActiveWeaponIndex,
+            parts.Length==4 ? parts[2] : null, parts.Length==4 ? parts[3] : null);
         DrsMenuEvent("started");
     }
 
